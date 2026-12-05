@@ -1,0 +1,19 @@
+{
+  "name": "EduOS — Personal Adaptive AI Learning",
+  "short_name": "EduOS",
+  "description": "Belajar pribadi dengan AI Tutor adaptif, streak, quest, dan mastery tracking.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0a24",
+  "theme_color": "#0b0a24",
+  "lang": "id",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

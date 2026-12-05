@@ -1,0 +1,18 @@
+{
+  "appId": "id.eduos.app",
+  "appName": "EduOS",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0b0a24",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_eduos",
+      "iconColor": "#7B5CFF"
+    },
+    "CapacitorHttp": {
+      "enabled": false
+    }
+  }
+}

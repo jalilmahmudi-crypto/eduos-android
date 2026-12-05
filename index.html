@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0a24" />
+  <meta name="description" content="EduOS — aplikasi belajar pribadi dengan AI Tutor adaptif." />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>EduOS — Personal Adaptive AI Learning</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="css/style.css?v=5" />
+</head>
+<body>
+  <div id="app" class="app">
+    <header class="topbar" id="topbar">
+      <button class="icon-btn" id="backBtn" aria-label="Kembali" hidden><i data-ico="chevL" data-size="22"></i>
+      </button>
+      <div class="brand" id="topTitle">EduOS</div>
+      <span class="ai-pill" id="aiPill" role="button" title="Pengaturan AI">AI: off</span>
+    </header>
+
+    <main id="view" class="view" tabindex="-1"></main>
+
+    <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi utama">
+      <button data-nav="home" class="nav-item" aria-label="Beranda">
+        <i data-ico="home" data-size="24"></i><span>Home</span></button>
+      <button data-nav="learn" class="nav-item" aria-label="Belajar">
+        <i data-ico="book" data-size="24"></i><span>Learn</span></button>
+      <button data-nav="tutor" class="nav-item orb" aria-label="AI Tutor">
+        <span class="orb-btn"><i data-ico="sparkle" data-size="26"></i></span><span>AI Tutor</span></button>
+      <button data-nav="progress" class="nav-item" aria-label="Progres">
+        <i data-ico="bars" data-size="24"></i><span>Progres</span></button>
+      <button data-nav="profile" class="nav-item" aria-label="Profil">
+        <i data-ico="user" data-size="24"></i><span>Profile</span></button>
+    </nav>
+  </div>
+
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true"><div id="modalBody"></div></div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="js/icons.js?v=5"></script>
+  <script src="js/store.js?v=5"></script>
+  <script src="js/ai.js?v=5"></script>
+  <script src="js/engine.js?v=5"></script>
+  <script src="js/art.js?v=5"></script>
+  <script src="js/fx.js?v=5"></script>
+  <script src="js/notify.js?v=5"></script>
+  <script src="js/materials.js?v=5"></script>
+  <script src="js/tools.js?v=5"></script>
+  <script src="js/convos.js?v=5"></script>
+  <script src="js/chatkit.js?v=5"></script>
+  <script src="js/native.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script>
+    // Di APK (Capacitor) file sudah ada di perangkat, service worker tidak diperlukan.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:' && !(window.Native && Native.isNative)) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

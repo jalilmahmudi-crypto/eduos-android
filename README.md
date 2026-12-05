@@ -1,0 +1,151 @@
+# EduOS — Prototipe
+
+Aplikasi belajar pribadi berbasis AI (mobile-first, berjalan di browser). Spesifikasi lengkap: [docs/PRD-EduOS.md](docs/PRD-EduOS.md).
+
+## Menjalankan
+
+```powershell
+python -m http.server 5173 --bind 127.0.0.1
+```
+
+Lalu buka http://localhost:5173 (sebaiknya di ponsel/mode responsif). Jangan buka `index.html` langsung lewat `file://`.
+
+## Akses dari Android
+
+EduOS adalah **PWA** (Progressive Web App): bisa dipasang di layar utama Android lewat Chrome, terbuka layar penuh seperti aplikasi, dan tetap terbuka saat offline (fitur AI tetap butuh internet).
+
+**Coba cepat lewat Wi-Fi yang sama** (tanpa tombol "Instal", hanya pintasan):
+
+```powershell
+python -m http.server 5173 --bind 0.0.0.0
+```
+
+Buka `http://<IP-laptop>:5173` di Chrome Android (cek IP dengan `ipconfig`). Windows mungkin meminta izin firewall.
+
+**Pasang sebagai aplikasi** (butuh HTTPS): unggah seluruh folder ini ke hosting statis gratis seperti GitHub Pages, Netlify, atau Cloudflare Pages. Buka URL `https://...` di Chrome Android → menu titik tiga → **Instal aplikasi**. Di dalam app juga muncul kartu **"Pasang EduOS di HP"**.
+
+## APK Android (Capacitor)
+
+Proyek ini sudah disiapkan untuk dibungkus menjadi APK dengan [Capacitor](https://capacitorjs.com). Di dalam APK, EduOS mendapat kemampuan yang tidak dimiliki versi web:
+
+- **Alarm & pengingat tetap berbunyi saat aplikasi ditutup** (notifikasi sistem Android terjadwal, kanal "Alarm belajar" berprioritas tinggi). Alarm berulang per hari, pengingat, jadwal kalender, dan pengingat streak malam disinkronkan otomatis setiap data berubah.
+- Pesan dari Edu muncul di bilah notifikasi saat aplikasi di latar; ketuk untuk membuka layar terkait.
+- Tombol **kembali** Android: menutup sheet/drawer, lalu kembali ke layar sebelumnya.
+- **Impor website tanpa batasan CORS** (permintaan HTTP native).
+- Ekspor cadangan `.json` dan jadwal `.ics` lewat menu **Bagikan** Android.
+
+File terkait: `package.json`, `capacitor.config.json`, `js/native.js` (jembatan native; tidak aktif di browser), `scripts/` (salin web ke `www/`, sesuaikan proyek Android, jalankan Gradle), `.github/workflows/android-apk.yml`.
+
+**Cara A — build di GitHub (tanpa memasang apa pun di laptop).** Unggah proyek ke repositori GitHub, buka tab **Actions → Build Android APK → Run workflow**, lalu unduh artefak `EduOS-apk` (berisi `app-debug.apk`).
+
+**Cara B — build di laptop.** Butuh Node.js (sudah ada), **JDK 21**, dan **Android SDK** (platform 35 + build-tools). Cara termudah: pasang Android Studio (sudah membawa JDK & SDK). Lalu:
+
+```powershell
+npm install
+```
+
+```powershell
+npm run android:init
+```
+
+```powershell
+npm run apk
+```
+
+APK debug ada di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah mengubah kode web, cukup jalankan `npm run apk` lagi.
+
+**Memasang di HP:** kirim file APK ke HP, buka, izinkan "Instal aplikasi tidak dikenal". Saat pertama dibuka, izinkan **Notifikasi** dan **Alarm & pengingat** agar alarm berbunyi tepat waktu. APK debug untuk pemakaian pribadi; untuk Play Store perlu build rilis yang ditandatangani (`npm run apk:release` + keystore).
+
+## Ikon
+
+Aplikasi tidak memakai emoji. Semua ikon adalah SVG dari `js/icons.js` dengan satu gaya (garis 1,9 px membulat, isian transparan dua-nada, warna per kategori) dan animasi mikro (lonceng bergoyang, api menyala, lencana mengambang). Avatar memakai inisial nama di atas gradien pilihan; course memakai ikon mata pelajaran + warna. Emoji pada data lama dan jawaban AI dibersihkan otomatis.
+
+## Streak
+
+- Hari belajar = mempelajari topik, mengerjakan kuis, bertanya ke AI Tutor, atau langkah pemulihan.
+- Belajar hari ini → api menyala terang. Terakhir belajar 1–2 hari lalu → masih menyala, diingatkan.
+- **2 hari penuh tidak belajar → streak redup** (api abu-abu). Belajar lagi menyalakan streak baru; rekor terpanjang tetap tersimpan.
+- Mode istirahat/sakit membekukan streak (ikon kepingan salju) sehingga tidak redup.
+
+## Mengaktifkan AI (API Key)
+
+1. Buka **Profil → Pengaturan AI** (atau ketuk label `AI: off` di pojok kanan atas).
+2. Pilih penyedia: Anthropic (Claude), OpenAI, Google Gemini, atau OpenRouter / endpoint kompatibel OpenAI.
+3. Tempel API Key, isi/pilih model (Anthropic default: `claude-opus-5-5`; untuk penyedia lain ketik nama modelnya).
+4. Tekan **Uji koneksi**, lalu **Simpan**. Centang "Ingat key di perangkat ini" bila tidak ingin memasukkan ulang.
+
+Key dikirim langsung dari browser ke penyedia yang dipilih dan disimpan di penyimpanan browser perangkat. Biaya pemakaian mengikuti akun penyedia. Penyimpanan key versi produksi masih TBD.
+
+## Materi yang bisa diimpor
+
+| Sumber | Cara dibaca |
+|---|---|
+| PDF | Teks diambil di perangkat (pdf.js). PDF hasil scan → 8 halaman pertama dibaca AI (vision). |
+| PowerPoint (.pptx) | Teks tiap slide + catatan pembicara. |
+| Word (.docx), Excel (.xlsx) | Teks paragraf / isi sel. |
+| Foto catatan, gambar | Dibaca AI (vision): teks + penjelasan diagram. |
+| Teks (.txt, .md, .csv, .json, .html, .srt, .vtt) | Langsung. |
+| YouTube | Judul & channel otomatis. Isi: tempel transkrip, atau AI Gemini menonton videonya; Claude hanya membaca deskripsi. |
+| Website | Dibaca langsung bila situs mengizinkan; bila diblokir (CORS), AI Claude membacanya lewat web fetch. |
+
+File .ppt/.doc/.xls lama perlu disimpan ulang sebagai .pptx/.docx/.xlsx atau PDF. Pustaka pembaca PDF/ZIP dimuat dari CDN saat pertama kali dipakai (butuh internet). Tiap materi disimpan maksimal 150.000 karakter; ke AI dikirim maksimal 30.000 karakter per materi (bagian yang dipotong ditandai).
+
+## Edu punya hak akses aplikasi
+
+Di AI Tutor, Edu bisa memakai *tools*: membuat jadwal kalender, memasang alarm belajar, membuat pengingat, mengirim notifikasi, membuat course/topik, mengubah jadwal & target, menyalakan mode istirahat, dan membuka layar. Atur di **Profil → Hak akses AI** per kategori: *Langsung*, *Tanya dulu*, atau *Dilarang*. Menghapus selalu minta konfirmasi, dan setiap tindakan Edu tercatat dan bisa dibatalkan.
+
+## Notifikasi, kalender & alarm
+
+- Pusat notifikasi (ikon lonceng) + banner yang meluncur dari atas.
+- Notifikasi otomatis: alarm, jadwal, pengingat, streak dalam bahaya (malam), jadwal course (sore), achievement, dan 1 pesan harian dari Edu (bisa dimatikan; memakai sedikit kuota API).
+- Kalender bulanan (geser kiri/kanan untuk ganti bulan), agenda harian, alarm berulang dengan bunyi & getar, tunda 10 menit.
+- **Batasan web app:** alarm & notifikasi berbunyi saat aplikasi terbuka atau di latar. Saat aplikasi ditutup, browser tidak bisa menjadwalkan alarm tepat waktu. Karena itu ada tombol **Ekspor ke kalender HP (.ics)** dan **G+** (Google Calendar) — kalender HP punya alarm sendiri. Aplikasi yang terpasang di Chrome Android juga mencoba cek pengingat di latar (Periodic Background Sync, jadwalnya ditentukan browser).
+
+## AI Tutor (chat ala ChatGPT)
+
+- **Streaming**: jawaban muncul kata demi kata (Anthropic, OpenAI-compatible, dan Gemini), dengan tombol **Stop**.
+- **Tampilan**: Markdown (judul, daftar bertingkat, tabel, kutipan, tautan, gambar), blok kode ber-highlight dengan nomor baris, salin, lipat/buka, *Jelaskan*, dan **Jalankan** untuk JavaScript/HTML (sandbox terisolasi: tanpa akses data EduOS maupun internet). Rumus LaTeX dirender dengan KaTeX (dimuat dari CDN saat pertama dibutuhkan).
+- **Komponen interaktif yang dibuat AI**: tombol aksi lanjutan, kuis di dalam chat (pilihan ganda, benar/salah, isian, jawaban singkat yang dinilai AI, menjodohkan) dengan umpan balik & skor, kartu belajar (bisa dijadikan topik course), langkah penyelesaian yang dibuka bertahap, grafik (batang/garis/pie), dan diagram alur. Kuis di chat adalah latihan dan **tidak** mengubah mastery.
+- **Pesan**: salin, buat ulang (versi lama tetap bisa dilihat 1/2), edit & kirim ulang, waktu kirim, auto-scroll yang berhenti saat kamu menggulir ke atas (tombol panah ke bawah).
+- **Composer**: multiline, Enter kirim / Shift+Enter baris baru, lampiran gambar/kamera/dokumen (PDF, PPTX, DOCX, XLSX, teks), seret-lepas & tempel gambar, mode bantuan (Hint 1–4, Review) dan fokus topik lewat tombol +.
+- **Percakapan**: tiap course punya banyak percakapan — baru, ganti nama, sematkan, hapus, bersihkan, cari di semua percakapan. Drawer di HP, sidebar permanen di desktop (≥ 960 px).
+- **Keandalan**: pesan disimpan bertahap selama streaming; bila koneksi putus atau aplikasi ditutup di tengah jawaban, teks parsial disimpan dan ada tombol *Coba lagi*. Kirim ganda dicegah. Lampiran disimpan di IndexedDB; gambar diolah ulang via canvas (SVG ditolak).
+
+## Fitur AI
+
+- AI Tutor per course (riwayat terpisah) dengan mode Tanya bebas, Hint 1–4, dan Review prasyarat.
+- Pembuatan soal (pilihan tunggal, pilihan ganda kompleks, isian, jawaban singkat berubrik, urutkan, menjodohkan).
+- Penilaian jawaban terbuka + diagnosis jenis kesalahan (konsep/perhitungan/prosedur/prasyarat).
+- Saran topik, penjelasan topik, Catch-Up Plan, dan AI Insights.
+
+## Aturan mesin belajar (nilai prototipe, final = TBD)
+
+- Mastery hanya berubah dari **evaluasi mandiri**: rata-rata bergerak (bobot 0,6 untuk skor terbaru).
+- Dikuasai = mastery ≥ 85% dengan minimal 2 evaluasi mandiri; < 60% = perlu diperkuat.
+- Mode **Latihan** boleh memakai hint AI dan tidak mengubah mastery.
+- XP/level/rank terpisah dari mastery. Mode istirahat menjeda quest tanpa penalti.
+
+Ubah ambang di `js/engine.js` (`MASTERY`).
+
+## Struktur
+
+```
+index.html
+manifest.webmanifest, sw.js, icons/   PWA (instal di Android, offline)
+css/style.css     tema gelap/terang gaya game
+js/icons.js       set ikon SVG (satu gaya garis + aksen dua-nada), avatar inisial, ikon course
+js/art.js         ilustrasi SVG beranimasi (maskot Edu 7 pose, logo, lencana, langit)
+js/fx.js          efek gerak: transisi geser, reveal, swipe tab, ripple, tilt, partikel
+js/materials.js   importir materi (PDF, PPTX, DOCX, XLSX, gambar, YouTube, website)
+js/notify.js      notifikasi, kalender, alarm, pengingat, ekspor .ics
+js/tools.js       hak akses AI (tools + izin + riwayat tindakan)
+js/convos.js      percakapan per course + lampiran (IndexedDB)
+js/chatkit.js     renderer chat: markdown, kode, LaTeX, komponen interaktif, sandbox kode
+js/store.js       data lokal (localStorage) + penyimpanan konfigurasi AI
+js/ai.js          gateway multi-penyedia (API key pengguna)
+js/engine.js      mastery, learning gap, keputusan adaptif, quest, rank, achievement
+js/native.js      jembatan APK Android (notifikasi terjadwal, tombol kembali, bagikan file)
+js/app.js         tampilan & interaksi
+package.json, capacitor.config.json, scripts/   pembungkus APK (Capacitor)
+docs/PRD-EduOS.md PRD v1.4
+```
