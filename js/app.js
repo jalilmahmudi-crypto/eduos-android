@@ -468,7 +468,7 @@ Aturan:
 
   /* ================= AI Tutor: chat ala ChatGPT ================= */
   const COMPONENT_PROTOCOL = `FORMAT JAWABAN (dirender sebagai Markdown di layar ponsel):
-- Pakai Markdown: judul ##, daftar, tabel, **tebal**, blok kode \`\`\`bahasa. Rumus pakai LaTeX: $...$ (inline) dan $$...$$ (blok).
+- Pakai Markdown: judul ##, daftar, tabel, **tebal**, blok kode \`\`\`bahasa. Rumus pakai LaTeX: $...$ (inline) dan $$...$$ (blok). Di dalam tabel, tulis nilai mutlak sebagai \\lvert x \\rvert (jangan memakai karakter |).
 - Kamu BISA menyisipkan komponen interaktif sebagai blok kode berisi JSON valid. Gunakan hanya bila membantu pemahaman:
   \`\`\`edu-quiz
   {"title":"...","questions":[{"type":"mc","q":"...","options":["..","..",".."],"answer":0,"explanation":"..."},{"type":"tf","q":"...","answer":true,"explanation":"..."},{"type":"short","q":"...","answer":"jawaban model","accept":["variasi benar"],"explanation":"..."},{"type":"fill","q":"Ibu kota Indonesia adalah ___","answer":"Jakarta","accept":[],"explanation":"..."},{"type":"match","q":"Jodohkan","pairs":[["kiri","kanan"],["kiri2","kanan2"]],"explanation":"..."}]}

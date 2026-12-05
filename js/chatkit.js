@@ -85,7 +85,24 @@
     const lines = String(text).replace(/\r/g, '').split('\n');
     let out = '', i = 0;
     const isTableSep = l => /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(l);
-    const cells = l => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(x => x.trim());
+    // Pisah sel tabel pada '|', kecuali di dalam rumus ($…$, \(…\)) atau kode (`…`), dan '\|' (escape GFM).
+    const cells = l => {
+      const s = l.trim().replace(/^\|/, '');
+      const out = []; let cur = '', math = false, code = false, paren = false;
+      for (let k = 0; k < s.length; k++) {
+        const ch = s[k], nx = s[k + 1];
+        if (ch === '\\' && nx === '|') { cur += '|'; k++; continue; }
+        if (ch === '\\' && (nx === '(' || nx === ')') && !code) { paren = nx === '('; cur += ch + nx; k++; continue; }
+        if (ch === '\\' && nx) { cur += ch + nx; k++; continue; }
+        if (ch === '`' && !math && !paren) code = !code;
+        else if (ch === '$' && !code && !paren) math = !math;
+        if (ch === '|' && !math && !code && !paren) { out.push(cur.trim()); cur = ''; continue; }
+        cur += ch;
+      }
+      if (cur.trim() || !/\|\s*$/.test(l)) out.push(cur.trim());
+      return out;
+    };
+    const fit = (r, n) => r.length > n ? r.slice(0, n - 1).concat(r.slice(n - 1).join(' | ')) : r.concat(Array(Math.max(0, n - r.length)).fill(''));
     while (i < lines.length) {
       const l = lines[i];
       if (!l.trim()) { i++; continue; }
@@ -103,7 +120,7 @@
       if (/^\s*>/.test(l)) { let q = []; while (i < lines.length && /^\s*>/.test(lines[i])) q.push(lines[i++].replace(/^\s*>\s?/, '')); out += `<blockquote>${blocks(q.join('\n'), ctx)}</blockquote>`; continue; }
       if (l.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
         const head = cells(l); i += 2; const rows = [];
-        while (i < lines.length && lines[i].includes('|') && lines[i].trim()) rows.push(cells(lines[i++]));
+        while (i < lines.length && lines[i].includes('|') && lines[i].trim()) rows.push(fit(cells(lines[i++]), head.length));
         out += `<div class="md-table"><table><thead><tr>${head.map(c => `<th>${inline(c, ctx)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${inline(c, ctx)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
         continue;
       }

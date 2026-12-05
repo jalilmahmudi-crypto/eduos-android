@@ -874,3 +874,11 @@ body.kb-open { --nav-h: 0px; }
 /* APK Android: bila WebView digambar di bawah bilah sistem, beri ruang. */
 html.native .topbar, html.native .chat-top { padding-top: calc(10px + max(env(safe-area-inset-top), var(--sys-top, 0px))); }
 html.native .bottom-nav { padding-bottom: calc(8px + max(env(safe-area-inset-bottom), var(--sys-bottom, 0px))); }
+
+/* v5.2 — Tabel di chat: geser ke samping, rumus tidak dipecah per karakter. */
+.md-table { -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; max-width: 100%; }
+.md-table table { width: max-content; min-width: 100%; }
+.md-table th, .md-table td { min-width: 90px; max-width: 240px; }
+.md-table th { white-space: nowrap; }
+.md-table .katex { white-space: nowrap; }
+.md-table td:has(.katex) { white-space: nowrap; max-width: none; }
