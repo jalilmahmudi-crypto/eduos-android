@@ -25,7 +25,25 @@ const add = perms.filter(p => !mf.includes(`"${p}"`)).map(p => `    <uses-permis
 if (add) mf = mf.replace('</manifest>', add + '\n</manifest>');
 // Kamera untuk foto catatan (opsional, tidak wajib ada).
 if (!mf.includes('android.hardware.camera')) mf = mf.replace('</manifest>', '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n</manifest>');
+// Keyboard: jendela mengecil saat keyboard muncul, sehingga kotak chat tetap terlihat.
+mf = mf.replace(/<activity([^>]*?)android:name="\.MainActivity"([^>]*)>/, (m, a, b) => /windowSoftInputMode/.test(m) ? m.replace(/android:windowSoftInputMode="[^"]*"/, 'android:windowSoftInputMode="adjustResize"') : `<activity${a}android:name=".MainActivity"${b} android:windowSoftInputMode="adjustResize">`);
 writeFileSync(manifestPath, mf);
+
+// Android 15 memaksa edge-to-edge (aplikasi digambar di bawah status bar & bar navigasi sistem).
+// EduOS memilih tata letak biasa supaya bar bawah dan kotak chat tidak tertutup.
+const stylesPath = join(res, 'values', 'styles.xml');
+if (existsSync(stylesPath)) {
+  let st = readFileSync(stylesPath, 'utf8');
+  if (!st.includes('xmlns:tools=')) st = st.replace('<resources', '<resources xmlns:tools="http://schemas.android.com/tools"');
+  st = st.replace(/(<style name="AppTheme[^"]*"[^>]*>)([\s\S]*?)(<\/style>)/g, (m, open, body, close) => {
+    let b = body;
+    if (!b.includes('windowOptOutEdgeToEdgeEnforcement')) b += '    <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>\n    ';
+    if (!b.includes('android:statusBarColor')) b += '<item name="android:statusBarColor">#0B0A24</item>\n    ';
+    if (!b.includes('android:navigationBarColor')) b += '<item name="android:navigationBarColor">#0E0C2C</item>\n    ';
+    return open + b + close;
+  });
+  writeFileSync(stylesPath, st);
+}
 
 // 2) Ikon aplikasi: pakai PNG EduOS, hapus ikon adaptif bawaan Capacitor.
 const icon = join(root, 'icons', 'icon-512.png');

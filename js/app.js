@@ -1387,7 +1387,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
     const group = (title, items) => items.length ? `<h2>${title}</h2>` + items.map(n => `<div class="card notif-item swipe-del ${n.read ? '' : 'unread'} clickable" data-act="notif-open" data-id="${n.id}"><div class="notif-ic">${n.kind === 'ai' ? Art.mascot(30, 'talk') : kindTile(n.kind)}</div><div class="grow"><b class="small">${h(noEmoji(n.title))}</b><div class="small muted">${h(noEmoji(n.body))}</div><div class="tiny muted">${fmtTime(n.at)}</div></div></div>`).join('') : '';
     return {
       title: 'Notifikasi',
-      html: `${perm !== 'granted' ? `<div class="card hero row"><div>${Art.mascot(60, 'wave')}</div><div class="grow"><b>Izinkan notifikasi</b><div class="small muted">${perm === 'denied' ? 'Notifikasi diblokir. Buka pengaturan situs/aplikasi di Chrome untuk mengizinkannya.' : perm === 'unsupported' ? 'Browser ini tidak mendukung notifikasi sistem. Notifikasi tetap muncul di dalam aplikasi.' : 'Agar Edu bisa mengingatkanmu walau aplikasi di latar.'}</div>${perm === 'default' ? '<button class="btn small" style="margin-top:8px" data-act="notif-perm">Izinkan</button>' : ''}</div></div>` : ''}
+      html: `${perm !== 'granted' ? `<div class="card hero row"><div>${Art.mascot(60, 'wave')}</div><div class="grow"><b>Izinkan notifikasi</b><div class="small muted">${perm === 'denied' ? (Native.isNative ? 'Notifikasi diblokir. Buka Pengaturan HP → Aplikasi → EduOS → Notifikasi, lalu aktifkan. Aktifkan juga "Alarm & pengingat".' : 'Notifikasi diblokir. Buka pengaturan situs/aplikasi di Chrome untuk mengizinkannya.') : perm === 'unsupported' ? 'Browser ini tidak mendukung notifikasi sistem. Notifikasi tetap muncul di dalam aplikasi.' : 'Agar Edu bisa mengingatkanmu walau aplikasi di latar.'}</div>${perm === 'default' || (Native.isNative && perm === 'denied') ? '<button class="btn small" style="margin-top:8px" data-act="notif-perm">Izinkan</button>' : ''}${Native.problem ? `<div class="msg-err">${h(Native.problem)}</div>` : ''}</div></div>` : ''}
         <div class="row between" style="margin-top:10px"><span class="muted small">${list.length} notifikasi · geser kiri untuk menghapus</span><div class="row" style="gap:6px"><button class="btn small ghost" data-act="go" data-to="aiAccess">Atur</button>${list.length ? '<button class="btn small ghost" data-act="notif-clear">Hapus semua</button>' : ''}</div></div>
         ${list.length ? group('Hari ini', list.filter(n => Notify.dayKey(n.at) === todayK)) + group('Sebelumnya', list.filter(n => Notify.dayKey(n.at) !== todayK))
           : `<div class="card empty" style="margin-top:12px"><div class="float" style="display:inline-block">${Art.mascot(90, 'sleep')}</div><p>Belum ada notifikasi.</p></div>`}`,
@@ -1598,7 +1598,8 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'notif-open': { if (el._swiped) break; const n = D().notifications.find(x => x.id === ds.id); if (n) { n.read = true; Store.save(); if (n.link && VIEWS[n.link]) go(n.link); else modal(`<h3>${h(n.title)}</h3><p>${h(n.body)}</p><p class="muted tiny">${fmtTime(n.at)}</p><button class="btn block" data-act="close-modal">Tutup</button>`); } break; }
       case 'notif-clear': if (await askConfirm('Hapus semua notifikasi?', 'Riwayat notifikasi akan dikosongkan.', 'Hapus', 'Batal')) { D().notifications = []; Store.save(); render(); } break;
       case 'notif-perm': { const r = await Notify.requestPermission(); toast(r === 'granted' ? 'Notifikasi diizinkan' : r === 'denied' ? 'Notifikasi diblokir browser' : 'Notifikasi tidak didukung'); render(); break; }
-      case 'notif-test': Notify.push({ title: 'Halo dari Edu!', body: 'Notifikasi berfungsi. Aku akan mengingatkanmu sesuai jadwal.', kind: 'ai' }); break;
+      case 'notif-test': if (Native.isNative) { try { await Native.test(); toast('Tutup aplikasi sekarang. Notifikasi uji muncul 5 detik lagi.', 5000); } catch (err) { toast(err.message, 5000); } break; }
+        Notify.push({ title: 'Halo dari Edu!', body: 'Notifikasi berfungsi. Aku akan mengingatkanmu sesuai jadwal.', kind: 'ai' }); break;
       case 'perm-set': EduTools.perms()[ds.k] = ds.m; Store.save(); render(); break;
       case 'notif-toggle': { Notify.ensure(); const ns = D().settings.notif; ns[ds.k] = !ns[ds.k]; Store.save(); el.classList.toggle('on', ns[ds.k]); break; }
       case 'open-material': { const m = c.materials.find(x => x.id === ds.id); modal(`<h3 class="sheet-top">${h(m.title)}</h3>${m.summary ? `<div class="card small" style="margin-bottom:10px"><b>Ringkasan AI</b><div>${md(m.summary)}</div></div>` : ''}<div class="small" style="white-space:pre-wrap;max-height:55vh;overflow:auto">${h(m.content || '')}</div><button class="btn secondary block" style="margin-top:14px" data-act="close-modal">Tutup</button>`); break; }
@@ -1807,6 +1808,24 @@ ${MODES[v.mode || 'bebas'].ins}`;
   FX.swipeTabs(view, () => TOP.indexOf(route.name), (i, dir) => { if (i >= 0 && i < TOP.length) go(TOP[i], {}, { dir }); });
   addEventListener('resize', () => FX.navIndicator($('#bottomNav')));
   Icons.hydrate();
+  // Tinggi bar bawah nyata → --nav-h (composer chat & ruang bawah halaman mengikuti).
+  (() => {
+    const nav = $('#bottomNav'), root = document.documentElement;
+    const setH = () => { const hgt = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0; root.style.setProperty('--nav-h', hgt + 'px'); };
+    setH(); if (window.ResizeObserver && nav) new ResizeObserver(setH).observe(nav);
+    addEventListener('resize', setH);
+    // Keyboard layar: bila tinggi jendela/viewport menyusut jauh saat mengetik, sembunyikan bar bawah.
+    let maxH = innerHeight;
+    const kb = () => {
+      const vv = window.visualViewport, typing = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+      if (!typing) maxH = Math.max(maxH, innerHeight);
+      const open = typing && (maxH - innerHeight > 140 || (vv && innerHeight - vv.height > 140));
+      document.body.classList.toggle('kb-open', !!open);
+    };
+    addEventListener('resize', kb); window.visualViewport && visualViewport.addEventListener('resize', kb);
+    document.addEventListener('focusin', () => setTimeout(kb, 300)); document.addEventListener('focusout', () => setTimeout(kb, 100));
+    addEventListener('orientationchange', () => { maxH = 0; setTimeout(() => { maxH = innerHeight; kb(); }, 400); });
+  })();
   Convos.recover();
   pendingAnim = 'fade';
   render();

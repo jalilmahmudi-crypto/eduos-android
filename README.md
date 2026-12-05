@@ -54,6 +54,8 @@ npm run apk
 
 APK debug ada di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah mengubah kode web, cukup jalankan `npm run apk` lagi.
 
+**Cek notifikasi di luar aplikasi:** buka Profil → Notifikasi → **Tes notifikasi**, lalu tutup aplikasi; notifikasi uji muncul 5 detik kemudian. Bila tidak muncul, buka Pengaturan HP → Aplikasi → EduOS: aktifkan Notifikasi dan "Alarm & pengingat", dan setel Baterai ke "Tidak dibatasi" (beberapa merek HP mematikan alarm aplikasi yang dibatasi baterainya).
+
 **Memasang di HP:** kirim file APK ke HP, buka, izinkan "Instal aplikasi tidak dikenal". Saat pertama dibuka, izinkan **Notifikasi** dan **Alarm & pengingat** agar alarm berbunyi tepat waktu. APK debug untuk pemakaian pribadi; untuk Play Store perlu build rilis yang ditandatangani (`npm run apk:release` + keystore).
 
 ## Ikon

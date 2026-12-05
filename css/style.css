@@ -859,3 +859,18 @@ b .ico-tile.cico.mini, .legend-row .ico-tile.cico.mini { margin-right: 6px; }
 .continue .ico-tile.thumb { color: #fff; border: 0; background: radial-gradient(circle at 28% 22%, rgba(255, 255, 255, .4), transparent 55%), linear-gradient(150deg, var(--tc), rgba(20, 10, 60, .55) 160%); box-shadow: 0 6px 18px var(--tb), inset 0 1px 0 rgba(255, 255, 255, .3); }
 .continue .ico-tile.thumb .i .d { opacity: .3; }
 .avatar.lg { display: flex; border-radius: 50%; margin: 0; border-width: 3px; }
+
+/* v5.1 — Chat tidak tertutup bar navigasi.
+   --nav-h diukur langsung dari tinggi bar bawah (berubah bila ukuran huruf HP diperbesar). */
+:root { --nav-h: 84px; }
+.view { padding-bottom: calc(var(--nav-h) + 26px); }
+body.in-chat .view { padding-bottom: calc(var(--nav-h) + 4px); }
+.composer { bottom: calc(var(--nav-h) + 2px); }
+.jump { bottom: calc(var(--nav-h) + 78px); }
+/* Keyboard terbuka: sembunyikan bar bawah supaya ruang chat tidak habis. */
+body.kb-open .bottom-nav { transform: translate(-50%, calc(100% + 40px)); pointer-events: none; }
+body.kb-open { --nav-h: 0px; }
+.bottom-nav { transition: transform .25s ease; }
+/* APK Android: bila WebView digambar di bawah bilah sistem, beri ruang. */
+html.native .topbar, html.native .chat-top { padding-top: calc(10px + max(env(safe-area-inset-top), var(--sys-top, 0px))); }
+html.native .bottom-nav { padding-bottom: calc(8px + max(env(safe-area-inset-bottom), var(--sys-bottom, 0px))); }

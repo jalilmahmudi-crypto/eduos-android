@@ -9,11 +9,23 @@
 (function () {
   const Cap = window.Capacitor;
   const isNative = !!(Cap && typeof Cap.isNativePlatform === 'function' && Cap.isNativePlatform());
-  const plugin = name => (Cap && Cap.Plugins && Cap.Plugins[name]) || (Cap && Cap.registerPlugin ? Cap.registerPlugin(name) : null);
+  // registerPlugin berasal dari inti JS Capacitor (js/capacitor.js, disalin saat build APK).
+  const reg = (window.capacitorExports && window.capacitorExports.registerPlugin) || (Cap && Cap.registerPlugin);
+  const cache = {};
+  const plugin = name => {
+    if (cache[name]) return cache[name];
+    let p = Cap && Cap.Plugins && Cap.Plugins[name];
+    if (!p && reg) { try { p = reg(name); } catch (e) { p = null; } }
+    return (cache[name] = p || null);
+  };
 
-  const Native = { isNative, saveFile: null, fetchText: null, sync: () => {} };
+  const Native = { isNative, ready: false, problem: '', saveFile: null, fetchText: null, sync: () => {}, test: null, status: () => ({}) };
   window.Native = Native;
   if (!isNative) return;
+  if (!reg && !(Cap.Plugins && Cap.Plugins.LocalNotifications)) {
+    Native.problem = 'Modul native Capacitor tidak termuat (js/capacitor.js). Notifikasi di luar aplikasi tidak aktif.';
+    console.error(Native.problem);
+  }
 
   document.documentElement.classList.add('native');
   const LN = plugin('LocalNotifications'), AppP = plugin('App'), FS = plugin('Filesystem'), Share = plugin('Share'), Http = plugin('CapacitorHttp');
@@ -25,10 +37,12 @@
   /* ---------- Izin ---------- */
   let perm = 'default';
   async function checkPerm() {
+    if (!LN) { perm = 'unsupported'; return perm; }
     try { const r = await LN.checkPermissions(); perm = r.display === 'granted' ? 'granted' : r.display === 'denied' ? 'denied' : 'default'; } catch (e) { /* abaikan */ }
     return perm;
   }
   async function requestPerm() {
+    if (!LN) return 'unsupported';
     try {
       const r = await LN.requestPermissions(); perm = r.display === 'granted' ? 'granted' : 'denied';
       if (perm === 'granted') {
@@ -79,7 +93,7 @@
   }
   let syncing = null;
   async function sync() {
-    if (perm !== 'granted') return;
+    if (!LN || perm !== 'granted') return;
     if (syncing) return syncing;
     syncing = (async () => {
       try {
@@ -96,6 +110,13 @@
   let syncTimer = null;
   const syncSoon = () => { clearTimeout(syncTimer); syncTimer = setTimeout(sync, 1200); };
   Native.sync = sync;
+  /** Notifikasi uji 5 detik lagi — tutup aplikasi untuk mengecek notifikasi di luar aplikasi. */
+  Native.test = async () => {
+    if (!LN) throw new Error(Native.problem || 'Plugin notifikasi tidak tersedia.');
+    if (perm !== 'granted' && (await requestPerm()) !== 'granted') throw new Error('Izin notifikasi belum diberikan.');
+    await LN.schedule({ notifications: [{ id: idOf('test-' + Date.now()), title: 'Tes notifikasi EduOS', body: 'Berhasil! Alarm dan pengingat akan muncul seperti ini walau aplikasi ditutup.', channelId: 'alarm', smallIcon: 'ic_stat_eduos', iconColor: '#7B5CFF', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { link: 'notifications' } }] });
+  };
+  Native.status = () => ({ perm, plugin: !!LN, scheduled: JSON.parse(localStorage.getItem(IDS_KEY) || '[]').length });
 
   /* ---------- File & HTTP ---------- */
   Native.saveFile = async (name, text, mime) => {
@@ -116,6 +137,7 @@
 
   /* ---------- Pasang kait setelah semua skrip dimuat ---------- */
   function hook() {
+    if (!LN || !AppP) return;
     if (window.Notify) {
       Notify.permission = () => perm;
       Notify.requestPermission = requestPerm;
@@ -143,6 +165,8 @@
 
   window.addEventListener('DOMContentLoaded', async () => {
     hook();
+    if (!LN) { if (window.EduApp) EduApp.refresh(); return; }
+    Native.ready = true;
     await channels();
     await checkPerm();
     if (perm === 'default') await requestPerm(); else await sync();
