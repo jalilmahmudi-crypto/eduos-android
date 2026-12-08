@@ -241,5 +241,55 @@
     return `<svg class="rays-svg" width="${size}" height="${size}" viewBox="0 0 200 200" aria-hidden="true"><g fill="#ffe07a" opacity=".22">${Array.from({ length: 16 }, (_, i) => { const a1 = i * Math.PI / 8 - 0.09, a2 = i * Math.PI / 8 + 0.09; return `<path d="M100 100L${(100 + 100 * Math.cos(a1)).toFixed(1)} ${(100 + 100 * Math.sin(a1)).toFixed(1)}L${(100 + 100 * Math.cos(a2)).toFixed(1)} ${(100 + 100 * Math.sin(a2)).toFixed(1)}z"/>`; }).join('')}</g></svg>`;
   }
 
-  window.Art = { mascot, logo, badge, jar, orb, chest, medal, scene, islands: () => scene(150), sky, rays, TIERS, RANK_NAMES };
+
+  /* ================= Peta level: wilayah bertema ================= */
+  const BIOMES = [
+    { id: 'sawah', name: 'Sawah Senja', sub: 'Langkah pertama di pematang', top: '#1d3a52', bot: '#123c34', accent: '#9be07a', ic: 'sprout' },
+    { id: 'hutan', name: 'Hutan Bambu', sub: 'Rimbun dan penuh rahasia', top: '#14341f', bot: '#0f2a2a', accent: '#5fd17a', ic: 'layers' },
+    { id: 'danau', name: 'Danau Kabut', sub: 'Tenang, dalam, dan jernih', top: '#12305a', bot: '#0d2244', accent: '#7cc4ff', ic: 'compass' },
+    { id: 'gunung', name: 'Gunung Api', sub: 'Tantangan makin menanjak', top: '#2c1a44', bot: '#3d1c2a', accent: '#ff9a52', ic: 'zap' },
+    { id: 'candi', name: 'Candi Bulan', sub: 'Jejak para cendekia', top: '#2b2552', bot: '#3a2c1c', accent: '#ffc83d', ic: 'landmark' },
+    { id: 'pantai', name: 'Pantai Karang', sub: 'Ombak ilmu yang luas', top: '#0f3d4c', bot: '#0b2f3f', accent: '#2ed3a0', ic: 'globe' },
+    { id: 'langit', name: 'Langit Purnama', sub: 'Puncak cahaya kunang', top: '#1d1754', bot: '#0b0e2c', accent: '#c9b6ff', ic: 'moon' },
+  ];
+  const SPR = {
+    sawah: [
+      () => `<g stroke="#7fd67a" stroke-width="2.4" stroke-linecap="round" fill="none">${[10, 22, 34, 46, 58, 70].map((x, i) => `<path d="M${x} 74v-${18 + (i % 3) * 6}M${x} 70q-6-10-8-18M${x} 70q6-10 8-18"/>`).join('')}</g><path d="M0 76q40-8 80 0v4H0z" fill="#2c5a3a"/><circle cx="62" cy="40" r="2.4" fill="#f1ff86" class="spr-fly"/>`,
+      () => `<path d="M14 50l26-20 26 20z" fill="#7a5a3a"/><path d="M10 52l30-24 30 24" stroke="#a37a4a" stroke-width="3" fill="none"/><rect x="20" y="50" width="40" height="22" fill="#4a3424"/><rect x="34" y="56" width="12" height="16" fill="#ffd34d" opacity=".85"/><path d="M0 74q40-6 80 0v6H0z" fill="#2c5a3a"/>`,
+      () => `<path d="M40 18v54M24 34h32" stroke="#8a6a4a" stroke-width="3.5" stroke-linecap="round"/><circle cx="40" cy="16" r="8" fill="#e5c07b"/><path d="M28 14l12-10 12 10z" fill="#c99a4a"/><path d="M26 34l-4 14M54 34l4 14" stroke="#e5c07b" stroke-width="3" stroke-linecap="round"/><path d="M0 74q40-6 80 0v6H0z" fill="#2c5a3a"/>`,
+    ],
+    hutan: [
+      () => `<g>${[16, 30, 46, 60].map((x, i) => `<rect x="${x}" y="${8 + i * 4}" width="7" height="${70 - i * 4}" rx="3" fill="${i % 2 ? '#3f8f4f' : '#4fae5e'}"/><path d="M${x} ${24 + i * 6}h7M${x} ${44 + i * 3}h7" stroke="#2c6a3a" stroke-width="2"/><path d="M${x + 7} ${20 + i * 5}q10-4 14 2" stroke="#5fd17a" stroke-width="2.4" fill="none"/>`).join('')}</g>`,
+      () => `<rect x="36" y="46" width="8" height="28" fill="#5a3d26"/><circle cx="40" cy="34" r="22" fill="#2f7a44"/><circle cx="28" cy="40" r="13" fill="#3b8f52"/><circle cx="54" cy="38" r="14" fill="#358549"/><circle cx="34" cy="26" r="3" fill="#f1ff86" class="spr-fly"/>`,
+      () => `<path d="M40 74c0-14-4-24-14-30M40 74c0-16 6-26 16-30M40 74c-2-10-10-16-20-16M40 74c2-12 12-18 22-16" stroke="#5fd17a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="66" rx="8" ry="5" fill="#ff8f7a"/><rect x="20" y="66" width="4" height="8" fill="#f2e3d0"/>`,
+    ],
+    danau: [
+      () => `<ellipse cx="40" cy="62" rx="38" ry="12" fill="#2a6ab0" opacity=".7"/><path d="M14 60q8-3 16 0t16 0" stroke="#9fd8ff" stroke-width="1.8" fill="none" opacity=".7"/><path d="M26 52h28l-5 7H31z" fill="#8a5a3a"/><path d="M40 52V34l12 14z" fill="#e8eef8"/>`,
+      () => `<ellipse cx="40" cy="64" rx="34" ry="9" fill="#2a6ab0" opacity=".65"/><g fill="#ff8fb1"><path d="M40 56c-6-4-6-12 0-16 6 4 6 12 0 16z"/><path d="M40 58c-9-1-14-8-12-14 7 1 11 8 12 14zM40 58c9-1 14-8 12-14-7 1-11 8-12 14z" opacity=".85"/></g><ellipse cx="22" cy="64" rx="9" ry="3.5" fill="#3f8f4f"/>`,
+      () => `<g stroke="#5fa86a" stroke-width="2.4" stroke-linecap="round">${[18, 26, 34, 50, 58].map((x, i) => `<path d="M${x} 74v-${22 + (i % 2) * 10}"/>`).join('')}</g><g fill="#8a5a3a">${[18, 34, 58].map((x, i) => `<rect x="${x - 2}" y="${46 - (i % 2) * 10}" width="4" height="10" rx="2"/>`).join('')}</g><ellipse cx="40" cy="74" rx="36" ry="5" fill="#2a6ab0" opacity=".6"/>`,
+    ],
+    gunung: [
+      () => `<path d="M4 76l28-44h16l28 44z" fill="#4a2c5a"/><path d="M32 32h16l-4 8-4-4-4 4z" fill="#ff7a3d"/><path d="M38 30c-4-8 2-14 0-22M44 28c4-6 0-12 4-18" stroke="#c9c2d8" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55" class="spr-smoke"/><path d="M36 40l-6 16M44 40l4 12" stroke="#ff9a52" stroke-width="2.4" stroke-linecap="round" opacity=".8"/>`,
+      () => `<path d="M10 74l10-14 12 4 10-10 14 8 14 12z" fill="#5a3a6a"/><path d="M20 60l6 2M42 54l4 4" stroke="#7a5a8a" stroke-width="2"/><circle cx="58" cy="40" r="2.4" fill="#f1ff86" class="spr-fly"/>`,
+      () => `<g>${[22, 40, 58].map((x, i) => `<path d="M${x} ${14 + (i % 2) * 8}l-12 22h7l-10 18h30l-10-18h7z" fill="${i % 2 ? '#2f6a4a' : '#3b7a55'}"/><rect x="${x - 2}" y="${62}" width="4" height="10" fill="#4a3424"/>`).join('')}</g>`,
+    ],
+    candi: [
+      () => `<path d="M40 12l4 8h-8z" fill="#ffc83d"/><path d="M30 34c0-8 4-14 10-14s10 6 10 14z" fill="#8a7a9a"/><rect x="24" y="34" width="32" height="8" fill="#6f6280"/><rect x="18" y="42" width="44" height="10" fill="#5f5470"/><rect x="12" y="52" width="56" height="22" fill="#4f4560"/><path d="M18 60h44M18 66h44" stroke="#3f3650" stroke-width="2"/><rect x="34" y="58" width="12" height="16" fill="#2a2440"/>`,
+      () => `<path d="M10 74V36l6-6 4 4 4-8 6 6v42zM70 74V36l-6-6-4 4-4-8-6 6v42z" fill="#6f6280"/><path d="M14 46h12M54 46h12M14 58h12M54 58h12" stroke="#4f4560" stroke-width="2"/><circle cx="40" cy="36" r="9" fill="#fff6d6" opacity=".9"/>`,
+      () => `<rect x="38" y="30" width="4" height="44" fill="#8a6a4a"/><path d="M30 22h20l-4 10H34z" fill="#c99a4a"/><rect x="32" y="16" width="16" height="6" rx="2" fill="#a37a4a"/><circle cx="40" cy="27" r="4" fill="#ffd34d" class="spr-glow"/>`,
+    ],
+    pantai: [
+      () => `<path d="M40 74c2-18 0-34-6-46" stroke="#8a6a4a" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M34 28c-12-6-22-2-26 6 10-4 18-2 26-6zM34 28c4-12 14-16 24-14-10 2-16 8-24 14zM34 28c12-4 22 2 26 10-10-6-18-6-26-10zM34 28c-6-10-16-12-22-8 8 0 16 4 22 8z" fill="#3fae6a"/><path d="M0 74q40-8 80 0v6H0z" fill="#e5c07b"/>`,
+      () => `<path d="M30 74V30h20v44z" fill="#e8eef8"/><path d="M30 40h20M30 54h20M30 68h20" stroke="#d62f2f" stroke-width="6"/><path d="M26 30h28l-4-10H30z" fill="#4a3a5a"/><circle cx="40" cy="16" r="5" fill="#ffd34d" class="spr-glow"/><path d="M44 16l30-8v16z" fill="#ffd34d" opacity=".25"/>`,
+      () => `<path d="M0 66q10-6 20 0t20 0 20 0 20 0v14H0z" fill="#2a8fb0" opacity=".7"/><path d="M22 62c-4-10 2-18 8-14-2 4 0 8 4 10M50 60l4-12 4 12M46 56l8-2 8 2" stroke="#ff8fb1" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M60 74c-4-6 4-10 8-4" stroke="#ffd2a8" stroke-width="3" fill="none"/>`,
+    ],
+    langit: [
+      () => `<circle cx="40" cy="38" r="22" fill="#fff6d6"/><circle cx="32" cy="32" r="5" fill="#e8dfbf"/><circle cx="48" cy="44" r="4" fill="#e8dfbf"/><circle cx="44" cy="28" r="2.5" fill="#e8dfbf"/>`,
+      () => `<g fill="#fff">${[[16, 20, 2], [60, 14, 2.6], [40, 40, 1.8], [24, 60, 2.2], [64, 54, 1.6]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" class="spr-twinkle"/>`).join('')}</g><path d="M16 20l24 20 24-26M40 40l-16 20M40 40l24 14" stroke="#c9b6ff" stroke-width="1" opacity=".5"/>`,
+      () => `<path d="M14 54c-8 0-10-12 0-14 2-10 16-12 20-4 6-6 18-2 16 8 8 0 10 10 2 10z" fill="#c9c2f0" opacity=".85"/><circle cx="58" cy="26" r="3" fill="#f1ff86" class="spr-fly"/>`,
+    ],
+  };
+  function sprite(biome, k) { const list = SPR[biome] || SPR.sawah; return `<svg class="spr" viewBox="0 0 80 80" aria-hidden="true">${list[k % list.length]()}</svg>`; }
+
+  window.Art = { BIOMES, sprite, mascot, logo, badge, jar, orb, chest, medal, scene, islands: () => scene(150), sky, rays, TIERS, RANK_NAMES };
 })();

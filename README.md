@@ -78,6 +78,12 @@ APK debug ada di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah me
 
 Palet: malam `#0B0E2C`, kuning kunang `#FFC83D`, pendaran `#D8FF6A`, teal `#2ED3A0`, ungu senja `#7B5CFF`. Kunci penyimpanan data (`eduos.*`) dan ID aplikasi Android (`id.eduos.app`) sengaja tidak diganti agar data lama tetap terbaca dan APK baru menimpa versi lama.
 
+## Peta level & Buku Materi
+
+**Learning path = peta level.** Tiap 4 topik membentuk satu wilayah bertema: Sawah Senja, Hutan Bambu, Danau Kabut, Gunung Api, Candi Bulan, Pantai Karang, Langit Purnama (berulang bila topik lebih banyak). Tiap level adalah batu bercahaya: ungu (baru), teal (sedang dipelajari), merah muda (perlu diperkuat), emas bermahkota (dikuasai), abu-abu bergembok (prasyarat belum dikuasai), dengan 1-3 bintang dari nilai mastery. Nala melayang di level yang sedang dikerjakan, jalur yang sudah dilalui menyala, dan di akhir tiap wilayah ada peti (+25 XP, +5 RP) yang terbuka bila semua topiknya dikuasai.
+
+**Buku Materi otomatis** (mirip notebook belajar berbasis sumber). Saat topik pertama kali dibuka dan AI aktif, Nala membaca sumber topik (PDF, PPT, YouTube, website, catatan) dan menyusun: Ringkasan & poin kunci, Materi per bagian dengan sitasi ke nomor sumber, Contoh soal + pembahasan, Kartu hafalan (bisa dibalik), Tanya-Jawab, Istilah, dan Peta Konsep. Tombol putar membacakan materi dengan suara perangkat. Bila belum ada sumber, materi disusun dari pengetahuan umum dan ditandai. Bila sumber berubah, muncul tombol Perbarui; penyusunan otomatis hanya sekali per topik agar hemat kuota API.
+
 ## Ikon
 
 Aplikasi tidak memakai emoji. Semua ikon adalah SVG dari `js/icons.js` dengan satu gaya (garis 1,9 px membulat, isian transparan dua-nada, warna per kategori) dan animasi mikro (lonceng bergoyang, api menyala, lencana mengambang). Avatar memakai inisial nama di atas gradien pilihan; course memakai ikon mata pelajaran + warna. Emoji pada data lama dan jawaban AI dibersihkan otomatis.

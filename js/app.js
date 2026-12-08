@@ -425,29 +425,74 @@
     D().game.lastCourse = c.id;
     const ts = c.topics;
     const curIdx = ts.findIndex(t => Engine.topicStatus(t).key !== 'kuasai');
-    const xs = [50, 72, 50, 28];
-    const rows = ts.map((t, i) => {
-      const st = Engine.topicStatus(t);
-      const locked = t.prereq.some(pid => { const pt = ts.find(x => x.id === pid); return pt && Engine.topicStatus(pt).key !== 'kuasai'; });
-      const cls = st.key === 'kuasai' ? 'mastered' : st.key === 'perkuat' ? 'weak' : locked ? 'locked' : '';
-      const x = xs[i % 4];
-      return `<div class="node-row"><button class="node ${cls} ${i === curIdx ? 'current' : ''}" style="left:${x}%" data-act="go" data-to="topic" data-course="${c.id}" data-topic="${t.id}" aria-label="${h(t.title)}">
-          ${st.key === 'kuasai' ? ICO('starFill', 24) : locked ? ICON.lock : i + 1}${i === curIdx ? avatarOf(D().profile, 'sm me') : ''}</button>
-        <div class="node-label" style="left:${x}%">${h(t.title)}<span class="tiny muted">${st.label}${t.mastery != null ? ' · ' + t.mastery + '%' : ''}</span></div></div>`;
-    }).join('');
-    const pts = ts.map((t, i) => [xs[i % 4], i * 112 + 56]);
-    const trail = pts.length > 1 ? `<svg class="trail" viewBox="0 0 100 ${ts.length * 112}" preserveAspectRatio="none"><path d="${pts.map((pt, i) => (i ? 'L' : 'M') + pt[0] + ' ' + pt[1]).join(' ')}" fill="none" stroke="rgba(56,225,255,.45)" stroke-width="1.2" stroke-dasharray="2 2" vector-effect="non-scaling-stroke" style="stroke-width:3px"/></svg>` : '';
     const cm = Engine.courseMastery(c) || 0;
+    const map = ts.length ? levelMap(c, ts, curIdx) : '';
     return {
       title: 'Learning Path',
       html: `<div class="tabs">${cs.map(x => `<button class="tab ${x.id === c.id ? 'active' : ''}" data-act="learn-course" data-course="${x.id}">${cIco(x, 14, 'mini')}${h(x.title)}</button>`).join('')}<button class="tab" data-act="new-course" aria-label="Course baru">${ICO('plus', 16)}</button></div>
         <div class="row between"><div><b>${h(c.title)}</b><div class="muted tiny">${ts.length} topik · ${ts.filter(t => Engine.topicStatus(t).key === 'kuasai').length} dikuasai</div></div>
           <div class="row" style="gap:6px"><button class="btn small ghost" data-act="ai-topics" data-course="${c.id}">${ICO('sparkle', 16)} Saran AI</button><button class="btn small secondary" data-act="go" data-to="course" data-course="${c.id}">Kelola</button></div></div>
-        ${ts.length ? `<div class="path">${trail}<div class="path-start float">${Icons.tile('flag', 'gold', 26)}</div>${rows}</div>`
+        ${ts.length ? map
           : `<div class="card empty" style="margin-top:14px">Belum ada topik di course ini.<br><br><button class="btn small" data-act="new-topic" data-course="${c.id}">+ Topik</button> <button class="btn small ghost" data-act="ai-topics" data-course="${c.id}">${ICO('sparkle', 16)} Saran AI</button></div>`}
         <div class="card path-footer clickable" data-act="go" data-to="course" data-course="${c.id}"><div class="row"><div class="grow"><b>${cIco(c, 16, 'mini')}${h(c.title)}</b><div class="row" style="margin-top:6px"><div class="grow">${bar(cm)}</div><b class="small">${cm}%</b></div></div><span class="icon-btn">${ICON.arrow}</span></div></div>`,
+      after() {
+        // Gulir ke level yang sedang dikerjakan (sekali per kunjungan).
+        const cur = view.querySelector('.lvl.current');
+        if (cur && scrollY < 40) setTimeout(() => { const r = cur.getBoundingClientRect(); if (r.top > innerHeight * 0.7) window.scrollTo({ top: scrollY + r.top - innerHeight * 0.42, behavior: FX.reduce ? 'auto' : 'smooth' }); }, 350);
+      },
     };
   };
+
+  /* ---------- Peta level: tiap 4 topik = satu wilayah bertema ---------- */
+  const PER_REGION = 4, ROW_H = 128, XS = [50, 76, 54, 25];
+  function topicLocked(ts, t) { return t.prereq.some(pid => { const pt = ts.find(x => x.id === pid); return pt && Engine.topicStatus(pt).key !== 'kuasai'; }); }
+  function starsOf(t) { const m = t.mastery; return m == null ? -1 : m >= 85 ? 3 : m >= 70 ? 2 : m >= 60 ? 1 : 0; }
+  function levelMap(c, ts, curIdx) {
+    c.chests = c.chests || {};
+    const regions = Math.ceil(ts.length / PER_REGION);
+    let html = '<div class="lmap">';
+    for (let r = 0; r < regions; r++) {
+      const B = Art.BIOMES[r % Art.BIOMES.length];
+      const part = ts.slice(r * PER_REGION, (r + 1) * PER_REGION);
+      const done = part.filter(t => Engine.topicStatus(t).key === 'kuasai').length;
+      const H = 46 + part.length * ROW_H + 30;
+      const pts = part.map((t, j) => [XS[j % 4], 46 + j * ROW_H + 44]);
+      const reachedLocal = curIdx < 0 ? part.length : Math.max(-1, Math.min(part.length - 1, curIdx - r * PER_REGION));
+      const curve = list => list.map((p, i) => i ? `C${list[i - 1][0]} ${(list[i - 1][1] + p[1]) / 2} ${p[0]} ${(list[i - 1][1] + p[1]) / 2} ${p[0]} ${p[1]}` : `M${p[0]} ${p[1]}`).join(' ');
+      const full = [[50, 0], ...pts, [50, H]];
+      const litTo = reachedLocal < 0 ? 1 : reachedLocal + 2; // titik masuk + node yang sudah dicapai
+      const trail = `<svg class="lm-trail" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">
+          <path d="${curve(full)}" class="lm-road" vector-effect="non-scaling-stroke"/>
+          <path d="${curve(full)}" class="lm-dash" vector-effect="non-scaling-stroke"/>
+          ${litTo > 1 ? `<path d="${curve(full.slice(0, litTo))}" class="lm-lit" vector-effect="non-scaling-stroke"/>` : ''}
+        </svg>`;
+      const sprites = part.map((t, j) => { const x = XS[j % 4]; const left = x > 50 ? 3 : x < 40 ? 66 : (j % 2 ? 4 : 66); return `<div class="lm-spr" style="left:${left}%;top:${46 + j * ROW_H + 6}px">${Art.sprite(B.id, j + r)}</div>`; }).join('');
+      const nodes = part.map((t, j) => {
+        const i = r * PER_REGION + j, st = Engine.topicStatus(t), locked = topicLocked(ts, t), [x, y] = pts[j];
+        const state = st.key === 'kuasai' ? 'mastered' : st.key === 'perkuat' ? 'weak' : locked ? 'locked' : (t.studied || t.mastery != null) ? 'learning' : 'open';
+        const cur = i === curIdx, s = starsOf(t);
+        const face = state === 'mastered' ? ICO('crown', 26) : state === 'locked' ? ICO('lock', 22) : state === 'weak' ? ICO('pulse', 24) : `<b>${i + 1}</b>`;
+        return `<button class="lvl lvl-${state}${cur ? ' current' : ''}" style="left:${x}%;top:${y}px" data-act="go" data-to="topic" data-course="${c.id}" data-topic="${t.id}" aria-label="Level ${i + 1}: ${h(t.title)}, ${st.label}">
+            <span class="lvl-base"></span><span class="lvl-top">${face}</span>
+            ${cur ? `<span class="lvl-nala">${Art.mascot(46, 'wave')}</span><span class="lvl-go">${t.studied || t.mastery != null ? 'Lanjut' : 'Mulai'}</span>` : ''}
+          </button>
+          <div class="lvl-label" style="left:${x}%;top:${y + 44}px">${s >= 0 ? `<span class="lvl-stars">${[0, 1, 2].map(k => ICO(k < s ? 'starFill' : 'star', 13, k < s ? 'on' : '')).join('')}</span>` : ''}<b>${h(t.title)}</b><small>${st.label}${t.mastery != null ? ' · ' + t.mastery + '%' : ''}</small></div>`;
+      }).join('');
+      const complete = done === part.length;
+      const claimed = !!c.chests[r];
+      html += `<section class="region" style="--rt:${B.top};--rb:${B.bot};--ra:${B.accent}">
+          <div class="region-banner"><span class="rb-ic">${ICO(B.ic, 18)}</span><div class="grow"><div class="rb-kicker">Wilayah ${r + 1}</div><b>${B.name}</b><div class="rb-sub">${B.sub}</div></div><div class="rb-prog"><b>${done}/${part.length}</b><div class="rb-bar"><i style="width:${Math.round(done / part.length * 100)}%"></i></div></div></div>
+          <div class="region-body" style="height:${H}px">${trail}${sprites}${nodes}</div>
+        </section>
+        <div class="lm-chest ${complete ? 'ready' : ''} ${claimed ? 'claimed' : ''}">
+          <button class="lm-chest-btn" ${complete && !claimed ? `data-act="chest-claim" data-course="${c.id}" data-r="${r}"` : 'disabled'} aria-label="Peti wilayah ${r + 1}">${Art.chest(70, complete)}</button>
+          <div class="tiny">${claimed ? 'Peti sudah dibuka' : complete ? '<b>Ketuk untuk buka peti: +25 XP</b>' : `Kuasai semua topik ${B.name} untuk membuka peti`}</div>
+        </div>`;
+    }
+    const all = ts.every(t => Engine.topicStatus(t).key === 'kuasai');
+    html += `<div class="lm-goal ${all ? 'done' : ''}">${Art.badge(84, all ? 5 : 0)}<b>${all ? 'Course tuntas!' : 'Garis akhir'}</b><div class="tiny muted">${all ? 'Semua topik dikuasai. Cahayamu purnama.' : 'Kuasai semua topik untuk mencapai purnama.'}</div></div></div>`;
+    return html;
+  }
 
   /* ---------- Course management ---------- */
   function courseForm(c) {
@@ -521,7 +566,13 @@
     const st = Engine.topicStatus(t), ns = Engine.nextStep(c, t);
     const mats = c.materials.filter(m => m.topicId === t.id), hist = t.history.slice(-8);
     const pct = t.mastery || 0, R = 46, C = 2 * Math.PI * R;
+    if (VIEWS.topic._last !== t.id) { VIEWS.topic._last = t.id; nbTab = 'ringkasan'; nbCard = 0; nbFlip = false; if (nbSpeaking && window.speechSynthesis) { speechSynthesis.cancel(); nbSpeaking = false; } }
     return {
+      after() {
+        // Otomatis menyusun buku materi saat topik pertama kali dibuka (sekali; tidak diulang otomatis bila gagal).
+        if (AI.ready() && !t.notebook && !nbBusy[t.id] && !nbErr[t.id]) generateNotebook(c, t);
+        nbMath(c, t);
+      },
       title: t.title,
       html: `<p class="muted small">${cIco(c, 16, 'mini')}${h(c.title)}</p>
         <div class="card hero"><div class="ring-wrap">
@@ -537,12 +588,114 @@
           <button class="btn secondary" data-act="mark-studied" data-course="${c.id}" data-topic="${t.id}" ${t.studied ? 'disabled' : ''}>${ICO('check', 16)} ${t.studied ? 'Dipelajari' : 'Sudah belajar'}</button>
         </div>
         <div id="explainOut"></div>
-        <div class="section-head"><h2>Materi topik</h2><button class="link" data-act="new-material" data-course="${c.id}" data-topic="${t.id}">+ Materi</button></div>
+        ${notebookCard(c, t)}
+        <div class="section-head"><h2>Sumber materi</h2><button class="link" data-act="new-material" data-course="${c.id}" data-topic="${t.id}">+ Materi</button></div>
         ${mats.length ? mats.map(m => materialCard(c, m)).join('') : '<div class="card empty small">Belum ada materi untuk topik ini.</div>'}
         <h2>Riwayat mastery</h2>${hist.length ? `<div class="card">${hist.map(x => `<div class="row between small" style="padding:3px 0"><span class="muted">${fmtTime(x.at)}</span><span>skor ${x.score}% → <b>${x.after}%</b></span></div>`).join('')}</div>` : '<div class="card empty small">Mastery hanya berubah dari evaluasi mandiri.</div>'}
         <div class="row wrap" style="margin-top:18px"><button class="btn small secondary" data-act="edit-topic" data-course="${c.id}" data-topic="${t.id}">Ubah / prasyarat</button><button class="btn small danger" data-act="del-topic" data-course="${c.id}" data-topic="${t.id}">Hapus topik</button></div>`,
     };
   };
+
+  /* ================= Buku Materi otomatis (ala notebook berbasis sumber) ================= */
+  const nbBusy = {}, nbErr = {};
+  const nbmd = x => ChatKit.blocks(String(x || ''));
+  let nbTab = 'ringkasan', nbCard = 0, nbFlip = false;
+  const NB_TABS = [['ringkasan', 'Ringkasan', 'sparkle'], ['materi', 'Materi', 'book'], ['contoh', 'Contoh', 'puzzle'], ['kartu', 'Kartu', 'layers'], ['tanya', 'Tanya-Jawab', 'chat'], ['istilah', 'Istilah', 'key'], ['peta', 'Peta Konsep', 'flow']];
+  function nbSources(c, t) {
+    const mats = c.materials.filter(m => m.topicId === t.id).concat(c.materials.filter(m => !m.topicId));
+    let used = 0;
+    return mats.map((m, i) => {
+      const body = (m.content || m.summary || m.note || '').toString();
+      const take = body.slice(0, Math.max(0, Math.min(24000, 60000 - used))); used += take.length;
+      return { n: i + 1, id: m.id, title: m.title || 'Sumber ' + (i + 1), type: m.type, url: m.url || '', text: take, cut: body.length > take.length, len: body.length };
+    }).filter(s => s.text || s.title);
+  }
+  const nbKey = (c, t) => nbSources(c, t).map(s => s.id + ':' + s.len).join('|');
+  async function generateNotebook(c, t) {
+    if (nbBusy[t.id] || !AI.ready()) return;
+    nbBusy[t.id] = true; delete nbErr[t.id]; refreshNotebook(c, t);
+    const src = nbSources(c, t);
+    const srcText = src.length ? src.map(s => `<sumber no="${s.n}" judul="${s.title.replace(/"/g, "'")}" jenis="${s.type}">\n${s.text || '(hanya judul)'}${s.cut ? '\n[… dipotong karena batas panjang]' : ''}\n</sumber>`).join('\n') : '(tidak ada sumber — susun dari pengetahuan umum yang akurat)';
+    try {
+      const r = await AI.json({
+        maxTokens: 9000,
+        system: `Kamu Nala, penyusun "Buku Materi" di aplikasi belajar Kunang. Tugasmu seperti notebook belajar berbasis sumber: baca SUMBER, lalu susun materi belajar lengkap untuk satu topik.
+Aturan:
+- Utamakan isi SUMBER. Beri sitasi [n] (nomor sumber) di kalimat yang berasal dari sumber.
+- Jika sumber tidak membahas sesuatu yang penting, lengkapi dari pengetahuan umum yang akurat dan tandai kalimatnya dengan "(pengetahuan umum)". Jangan mengarang kutipan, angka, atau nama sumber.
+- Bahasa Indonesia yang jelas untuk pelajar, sesuai profil pelajar. Tanpa emoji. Rumus memakai LaTeX $...$ ; di dalam tabel tulis nilai mutlak sebagai \\lvert x \\rvert.
+Skema JSON:
+{"ringkasan":"3-5 kalimat","poin_kunci":["4-7 poin singkat"],"bagian":[{"judul":"...","isi":"markdown 80-180 kata dengan sitasi [n]"}],"contoh":[{"soal":"...","pembahasan":"markdown langkah demi langkah"}],"istilah":[{"istilah":"...","arti":"..."}],"tanya_jawab":[{"t":"pertanyaan","j":"jawaban 1-3 kalimat"}],"kartu":[{"depan":"...","belakang":"..."}],"peta":{"pusat":"...","cabang":[{"label":"...","anak":["..."]}]},"berbasis_sumber":true}
+Jumlah: bagian 3-5, contoh 1-3, istilah 4-10, tanya_jawab 4-6, kartu 6-10, cabang peta 3-6 (anak 2-4).`,
+        messages: [{ role: 'user', content: `Topik: "${t.title}"\nCourse: ${c.title}${c.desc ? ' — ' + c.desc : ''}\nMastery pelajar: ${t.mastery == null ? 'belum diukur' : t.mastery + '%'}\n${learnerProfile()}\n\nSUMBER:\n${srcText}` }],
+      });
+      const arr = (x, n) => Array.isArray(x) ? x.slice(0, n) : [];
+      const str = x => typeof x === 'string' ? x.trim() : '';
+      const nb = {
+        ringkasan: noEmoji(str(r.ringkasan)), poin: arr(r.poin_kunci, 8).map(str).filter(Boolean).map(noEmoji),
+        bagian: arr(r.bagian, 6).map(b => ({ judul: noEmoji(str(b && b.judul)), isi: noEmoji(str(b && b.isi)) })).filter(b => b.isi),
+        contoh: arr(r.contoh, 4).map(x => ({ soal: noEmoji(str(x && x.soal)), bahas: noEmoji(str(x && x.pembahasan)) })).filter(x => x.soal),
+        istilah: arr(r.istilah, 12).map(x => ({ k: noEmoji(str(x && x.istilah)), v: noEmoji(str(x && x.arti)) })).filter(x => x.k),
+        tanya: arr(r.tanya_jawab, 8).map(x => ({ q: noEmoji(str(x && x.t)), a: noEmoji(str(x && x.j)) })).filter(x => x.q),
+        kartu: arr(r.kartu, 12).map(x => ({ f: noEmoji(str(x && x.depan)), b: noEmoji(str(x && x.belakang)) })).filter(x => x.f),
+        peta: r.peta && typeof r.peta === 'object' ? { pusat: noEmoji(str(r.peta.pusat)) || t.title, cabang: arr(r.peta.cabang, 7).map(b => ({ label: noEmoji(str(b && b.label)), anak: arr(b && b.anak, 5).map(str).filter(Boolean).map(noEmoji) })).filter(b => b.label) } : null,
+        grounded: !!r.berbasis_sumber && src.length > 0,
+        sources: src.map(s => ({ n: s.n, title: s.title, type: s.type, url: s.url })),
+        srcKey: nbKey(c, t), at: Store.now(),
+      };
+      if (!nb.ringkasan && !nb.bagian.length) throw new Error('Isi materi dari AI kosong. Coba buat ulang.');
+      t.notebook = nb; nbTab = 'ringkasan'; nbCard = 0; nbFlip = false; Store.save();
+    } catch (err) { nbErr[t.id] = err; }
+    finally { nbBusy[t.id] = false; refreshNotebook(c, t); }
+  }
+  function refreshNotebook(c, t) {
+    const box = $('#nbBox'); if (!box || box.dataset.topic !== t.id || route.name !== 'topic') return;
+    box.outerHTML = notebookCard(c, t);
+    nbMath(c, t);
+  }
+  /** Muat KaTeX bila buku materi berisi rumus, lalu render ulang. */
+  function nbMath(c, t) { const nb = t.notebook; if (!nb || window.katex || nbMath._loading) return; if (!JSON.stringify(nb).includes('$')) return; nbMath._loading = true; ChatKit.loadKatex().then(() => { nbMath._loading = false; refreshNotebook(c, t); }).catch(() => { nbMath._loading = false; }); }
+  const cite = (html, nb) => html.replace(/\[(\d{1,2})\](?!\()/g, (m, n) => { const s = nb.sources.find(x => x.n === Number(n)); return s ? `<sup class="nb-cite" title="${h(s.title)}">${n}</sup>` : m; });
+  function notebookCard(c, t) {
+    const nb = t.notebook, busy = nbBusy[t.id], err = nbErr[t.id];
+    const head = `<div class="nb-head"><div class="nb-ic">${Art.mascot(40, busy ? 'read' : nb ? 'happy' : 'think')}</div><div class="grow"><b>Buku Materi</b><div class="tiny muted">${busy ? 'Nala sedang membaca sumber dan menyusun materi…' : nb ? (nb.grounded ? `Disusun dari ${nb.sources.length} sumber · ${fmtTime(nb.at)}` : `Dari pengetahuan umum AI (belum ada sumber) · ${fmtTime(nb.at)}`) : 'Ringkasan, materi, kartu, tanya-jawab, dan peta konsep otomatis'}</div></div>
+      ${nb && !busy ? `<button class="icon-btn" data-act="nb-speak" data-course="${c.id}" data-topic="${t.id}" aria-label="Dengarkan">${ICO(nbSpeaking ? 'stop' : 'play', 18)}</button><button class="icon-btn" data-act="nb-gen" data-course="${c.id}" data-topic="${t.id}" aria-label="Buat ulang">${ICO('refresh', 18)}</button>` : ''}</div>`;
+    let body;
+    if (busy) body = `<div class="nb-skel"><i></i><i></i><i style="width:70%"></i><i></i><i style="width:55%"></i></div>`;
+    else if (!nb && !AI.ready()) body = `<p class="small muted" style="margin:6px 0 10px">Aktifkan AI supaya Nala bisa menyusun isi materi otomatis dari sumber topik ini.</p><button class="btn small" data-act="go" data-to="aiSettings">${ICO('key', 16)} Pengaturan AI</button>`;
+    else if (!nb) body = `${err ? aiErr(err) : ''}<p class="small muted" style="margin:6px 0 10px">${nbSources(c, t).length ? 'Nala akan membaca materi yang kamu tambahkan dan menyusun buku materi.' : 'Belum ada sumber. Nala akan menyusun dari pengetahuan umum; tambahkan PDF/YouTube/website supaya lebih akurat.'}</p><button class="btn small" data-act="nb-gen" data-course="${c.id}" data-topic="${t.id}">${ICO('sparkle', 16)} Susun buku materi</button>`;
+    else {
+      const stale = nb.srcKey !== nbKey(c, t);
+      const tabs = `<div class="nb-tabs">${NB_TABS.filter(([k]) => k !== 'contoh' || nb.contoh.length).filter(([k]) => k !== 'peta' || nb.peta).map(([k, l, ic]) => `<button class="nb-tab ${nbTab === k ? 'on' : ''}" data-act="nb-tab" data-tab="${k}" data-course="${c.id}" data-topic="${t.id}">${ICO(ic, 14)} ${l}</button>`).join('')}</div>`;
+      let pane = '';
+      if (nbTab === 'ringkasan') pane = `<div class="nb-sum">${cite(nbmd(nb.ringkasan), nb)}</div><div class="nb-points">${nb.poin.map(p => `<div class="nb-point">${ICO('checkCircle', 16)}<span>${cite(ChatKit.inline(p), nb)}</span></div>`).join('')}</div>`;
+      else if (nbTab === 'materi') pane = nb.bagian.map((b, i) => `<div class="nb-sec"><div class="nb-sec-h"><span>${i + 1}</span><b>${h(b.judul || 'Bagian ' + (i + 1))}</b></div><div class="nb-sec-b">${cite(nbmd(b.isi), nb)}</div></div>`).join('') + (nb.sources.length ? `<div class="nb-srcs"><div class="ava-sec">Sumber</div>${nb.sources.map(s => `<div class="nb-src"><sup class="nb-cite">${s.n}</sup>${ICO((Materials.KINDS[s.type] || Materials.KINDS.file).ic, 14)} ${s.url ? `<a href="${h(s.url)}" target="_blank" rel="noopener">${h(s.title)}</a>` : h(s.title)}</div>`).join('')}</div>` : '');
+      else if (nbTab === 'contoh') pane = nb.contoh.map((x, i) => `<div class="nb-ex"><b>Contoh ${i + 1}</b><div>${nbmd(x.soal)}</div><details><summary>Lihat pembahasan</summary>${nbmd(x.bahas)}</details></div>`).join('');
+      else if (nbTab === 'kartu') {
+        const k = nb.kartu[nbCard % Math.max(1, nb.kartu.length)] || { f: '-', b: '-' };
+        pane = `<div class="fc-wrap"><button class="fc ${nbFlip ? 'flip' : ''}" data-act="nb-flip" data-course="${c.id}" data-topic="${t.id}" aria-label="Balik kartu"><div class="fc-in"><div class="fc-face fc-front"><small>Pertanyaan</small><div>${nbmd(k.f)}</div><span class="tiny muted">Ketuk untuk membalik</span></div><div class="fc-face fc-back"><small>Jawaban</small><div>${nbmd(k.b)}</div></div></div></button>
+          <div class="row" style="justify-content:center;gap:12px;margin-top:10px"><button class="icon-btn" data-act="nb-card" data-d="-1" data-course="${c.id}" data-topic="${t.id}" aria-label="Kartu sebelumnya">${ICO('chevL', 18)}</button><b class="small">${(nbCard % nb.kartu.length) + 1} / ${nb.kartu.length}</b><button class="icon-btn" data-act="nb-card" data-d="1" data-course="${c.id}" data-topic="${t.id}" aria-label="Kartu berikutnya">${ICO('chevR', 18)}</button></div></div>`;
+      }
+      else if (nbTab === 'tanya') pane = nb.tanya.map(x => `<details class="nb-faq"><summary>${ICO('chevD', 16)}<span>${ChatKit.inline(x.q)}</span></summary><div>${cite(nbmd(x.a), nb)}</div></details>`).join('');
+      else if (nbTab === 'istilah') pane = `<dl class="nb-gloss">${nb.istilah.map(x => `<div><dt>${ChatKit.inline(x.k)}</dt><dd>${ChatKit.inline(x.v)}</dd></div>`).join('')}</dl>`;
+      else if (nbTab === 'peta' && nb.peta) pane = `<div class="mm"><div class="mm-root">${ChatKit.inline(nb.peta.pusat)}</div><div class="mm-branches">${nb.peta.cabang.map((b, i) => `<div class="mm-b" style="--mc:${['#ffc83d', '#2ed3a0', '#7cc4ff', '#ff8fb1', '#c9b6ff', '#9be07a', '#ff9a52'][i % 7]}"><b>${ChatKit.inline(b.label)}</b>${b.anak.map(a => `<span class="mm-c">${ChatKit.inline(a)}</span>`).join('')}</div>`).join('')}</div></div>`;
+      body = `${stale ? `<div class="nb-stale">${ICO('info', 16)} Sumber topik berubah sejak buku ini disusun. <button class="link" data-act="nb-gen" data-course="${c.id}" data-topic="${t.id}">Perbarui</button></div>` : ''}${err ? aiErr(err) : ''}${tabs}<div class="nb-pane">${pane}</div>`;
+    }
+    return `<div class="card nb" id="nbBox" data-topic="${t.id}">${head}${body}</div>`;
+  }
+  /* Dengarkan: bacakan ringkasan + materi dengan suara perangkat (Bahasa Indonesia bila tersedia). */
+  let nbSpeaking = false;
+  function nbSpeak(c, t) {
+    const synth = window.speechSynthesis;
+    if (!synth || !window.SpeechSynthesisUtterance) { toast('Perangkat ini belum mendukung fitur suara.'); return; }
+    if (nbSpeaking) { synth.cancel(); nbSpeaking = false; refreshNotebook(c, t); return; }
+    const nb = t.notebook; if (!nb) return;
+    const plain = s => ChatKit.plain(String(s || '')).replace(/\$([^$]+)\$/g, '$1').replace(/\[(\d+)\]/g, '').replace(/\\[a-z]+/gi, ' ');
+    const parts = [`Buku materi: ${t.title}.`, plain(nb.ringkasan), ...nb.bagian.map(b => b.judul + '. ' + plain(b.isi))].join('\n\n').match(/[^.!?\n]+[.!?\n]*/g) || [];
+    const voice = synth.getVoices().find(v => /^id/i.test(v.lang));
+    synth.cancel(); nbSpeaking = true; refreshNotebook(c, t);
+    parts.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p.trim()); u.lang = 'id-ID'; if (voice) u.voice = voice; u.rate = 1; if (i === parts.length - 1) u.onend = () => { nbSpeaking = false; refreshNotebook(c, t); }; synth.speak(u); });
+  }
 
   /* ================= AI context ================= */
   function learnerProfile() {
@@ -1715,6 +1868,18 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'notif-open': { if (el._swiped) break; const n = D().notifications.find(x => x.id === ds.id); if (n) { n.read = true; Store.save(); if (n.link && VIEWS[n.link]) go(n.link); else modal(`<h3>${h(n.title)}</h3><p>${h(n.body)}</p><p class="muted tiny">${fmtTime(n.at)}</p><button class="btn block" data-act="close-modal">Tutup</button>`); } break; }
       case 'notif-clear': if (await askConfirm('Hapus semua notifikasi?', 'Riwayat notifikasi akan dikosongkan.', 'Hapus', 'Batal')) { D().notifications = []; Store.save(); render(); } break;
       case 'notif-perm': { const r = await Notify.requestPermission(); toast(r === 'granted' ? 'Notifikasi diizinkan' : r === 'denied' ? 'Notifikasi diblokir browser' : 'Notifikasi tidak didukung'); render(); break; }
+      case 'chest-claim': {
+        const cc = Store.course(ds.course), r = Number(ds.r); if (!cc) break;
+        cc.chests = cc.chests || {}; if (cc.chests[r]) break;
+        cc.chests[r] = true; Store.save();
+        const rect = el.getBoundingClientRect(); FX.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '+25 XP');
+        Engine.award(25, 5, 'Peti wilayah ' + (r + 1)); render(); toast('Peti terbuka: +25 XP, +5 RP'); break;
+      }
+      case 'nb-gen': if (c && t) { if (!aiGuard()) break; delete nbErr[t.id]; generateNotebook(c, t); } break;
+      case 'nb-tab': if (c && t) { nbTab = ds.tab; nbFlip = false; refreshNotebook(c, t); } break;
+      case 'nb-card': if (c && t && t.notebook) { const n = t.notebook.kartu.length || 1; nbCard = (nbCard + Number(ds.d) + n) % n; nbFlip = false; refreshNotebook(c, t); } break;
+      case 'nb-flip': if (c && t) { nbFlip = !nbFlip; const fc = el; fc.classList.toggle('flip', nbFlip); } break;
+      case 'nb-speak': if (c && t) nbSpeak(c, t); break;
       case 'ava-photo-del': {
         const f = el.closest('form'); if (!f) break;
         f.querySelector('input[name=photo]').value = ''; const m = f.querySelector('[name=avatarMode][value=char]'); if (m) m.checked = true;
