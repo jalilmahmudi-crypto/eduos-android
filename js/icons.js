@@ -155,9 +155,16 @@
     return ((w[0][0] || '') + (w.length > 1 ? w[w.length - 1][0] : (w[0][1] || ''))).toUpperCase();
   }
   function avatarKey(p) { return AVATARS.includes(p && p.avatar) ? p.avatar : AVATARS[0]; }
+  /** Urutan: foto unggahan → karakter (jenjang/profesi) → inisial di atas gradien. */
+  const safePhoto = u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '';
   function avatar(p, cls, sizeIc) {
-    const ini = initials(p && p.name);
-    return `<span class="avatar av-${avatarKey(p)}${cls ? ' ' + cls : ''}" aria-hidden="true">${ini ? `<b>${ini.replace(/[<>&"]/g, '')}</b>` : I('users', sizeIc || 22)}</span>`;
+    p = p || {};
+    const base = `avatar av-${avatarKey(p)}${cls ? ' ' + cls : ''}`;
+    const photo = safePhoto(p.photo);
+    if (photo && p.avatarMode !== 'char' && p.avatarMode !== 'initials') return `<span class="${base} has-photo" aria-hidden="true"><img src="${photo}" alt="" draggable="false"></span>`;
+    if (p.avatarChar && p.avatarChar.role && p.avatarMode !== 'initials' && window.Avatars) return `<span class="${base} has-char" aria-hidden="true">${Avatars.svg(p.avatarChar)}</span>`;
+    const ini = initials(p.name);
+    return `<span class="${base}" aria-hidden="true">${ini ? `<b>${ini.replace(/[<>&"]/g, '')}</b>` : I('users', sizeIc || 22)}</span>`;
   }
 
   /* ---------- Membersihkan emoji dari teks (data lama / keluaran AI) ---------- */

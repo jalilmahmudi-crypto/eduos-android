@@ -72,6 +72,8 @@ APK debug ada di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah me
 | Peti quest | Tertutup saat quest berjalan, terbuka bercahaya saat selesai |
 | Medali achievement | Warna per achievement; abu-abu dengan gembok bila belum terbuka |
 | Sawah malam | Pemandangan pembuka dengan gunung, sawah, dan kunang-kunang |
+| Avatar karakter | 5 jenjang (SD, SMP, SMA/SMK, mahasiswa, wisuda) + 14 profesi (guru, dokter, perawat, insinyur, programmer, ilmuwan, petani, koki, pilot, astronot, atlet, seniman, pengusaha, musisi); rambut pendek/panjang/hijab; 4 warna kulit (`js/avatars.js`) |
+| Foto profil | Unggah atau ambil foto; dipotong persegi 320 px dan disimpan di perangkat saja (metadata foto terbuang) |
 | Layar perayaan | Naik level, rank baru, achievement baru, streak 3/7/14/30/50/100/200/365 hari |
 
 Palet: malam `#0B0E2C`, kuning kunang `#FFC83D`, pendaran `#D8FF6A`, teal `#2ED3A0`, ungu senja `#7B5CFF`. Kunci penyimpanan data (`eduos.*`) dan ID aplikasi Android (`id.eduos.app`) sengaja tidak diganti agar data lama tetap terbaca dan APK baru menimpa versi lama.

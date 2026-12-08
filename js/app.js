@@ -29,14 +29,84 @@
   const avatarOf = (p, cls) => Icons.avatar(p || D().profile, cls);
   const cIco = (c, s, cls) => Icons.course(c, s, cls);
   const noEmoji = s => Icons.strip(s);
-  /** Pemilih warna avatar (radio). Inisial mengikuti isian nama secara langsung. */
-  function avatarPicker(cur, name) {
-    return `<div class="av-pick">${Icons.AVATARS.map(a => `<label title="${a}"><input type="radio" name="avatar" value="${a}" ${a === (Icons.AVATARS.includes(cur) ? cur : Icons.AVATARS[0]) ? 'checked' : ''}>${Icons.avatar({ avatar: a, name }, 'md')}</label>`).join('')}</div>`;
+  /** Editor avatar: karakter (jenjang/profesi + rambut + kulit), foto unggahan, atau inisial. Warna latar dipakai semua mode. */
+  function avatarPicker(cur, name, p) {
+    p = p || {};
+    const ch = Object.assign({ role: 'sma', hair: 'short', skin: 0 }, p.avatarChar || {});
+    const mode = p.avatarMode || (p.photo ? 'photo' : p.avatarChar ? 'char' : (p.name ? 'initials' : 'char'));
+    const bg = Icons.AVATARS.includes(cur) ? cur : Icons.AVATARS[0];
+    const roleBtn = r => `<label class="ava-role" title="${r.label}"><input type="radio" name="avaRole" value="${r.id}" ${r.id === ch.role ? 'checked' : ''}><span class="avatar md av-${bg} has-char">${Avatars.svg({ role: r.id, hair: ch.hair, skin: ch.skin })}</span><small>${r.label}</small></label>`;
+    const grp = g => Avatars.ROLES.filter(r => r.group === g).map(roleBtn).join('');
+    return `<div class="ava-editor" data-name="${h(name || '')}">
+      <div class="ava-top"><div class="ava-preview" id="avaPreview">${Icons.avatar(Object.assign({}, p, { name, avatar: bg, avatarMode: mode, avatarChar: ch }), 'xl')}</div>
+        <div class="ava-mode">${[['char', 'Karakter'], ['photo', 'Foto'], ['initials', 'Inisial']].map(([k, l]) => `<label><input type="radio" name="avatarMode" value="${k}" ${k === mode ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
+      <div class="ava-pane" data-pane="char">
+        <div class="ava-sec">Jenjang sekolah</div><div class="ava-grid">${grp('jenjang')}</div>
+        <div class="ava-sec">Profesi impian</div><div class="ava-grid">${grp('profesi')}</div>
+        <div class="ava-sec">Rambut</div><div class="chips ava-chips">${Avatars.HAIRS.map(x => `<label class="ava-chip"><input type="radio" name="avaHair" value="${x.id}" ${x.id === ch.hair ? 'checked' : ''}><span>${x.label}</span></label>`).join('')}</div>
+        <div class="ava-sec">Warna kulit</div><div class="ava-skins">${Avatars.SKIN.map((c, i) => `<label><input type="radio" name="avaSkin" value="${i}" ${i === (ch.skin | 0) ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</div>
+      </div>
+      <div class="ava-pane" data-pane="photo">
+        <div class="row wrap"><label class="btn small secondary">${ICO('camera', 16)} Pilih / ambil foto<input type="file" accept="image/*" id="avaFile" hidden></label>
+          <button type="button" class="btn small ghost" data-act="ava-photo-del" ${p.photo ? '' : 'hidden'}>${ICO('trash', 16)} Hapus foto</button></div>
+        <div class="muted tiny" style="margin-top:6px">Foto dipotong persegi dan diperkecil, lalu disimpan di perangkat ini saja (tidak diunggah ke server).</div>
+        <input type="hidden" name="photo" value="${h(p.photo || '')}">
+      </div>
+      <div class="ava-pane" data-pane="initials"><div class="muted tiny">Inisial nama di atas warna latar pilihanmu.</div></div>
+      <div class="ava-sec">Warna latar</div>
+      <div class="av-pick">${Icons.AVATARS.map(a => `<label title="${a}"><input type="radio" name="avatar" value="${a}" ${a === bg ? 'checked' : ''}><span class="avatar sm av-${a}"></span></label>`).join('')}</div>
+    </div>`;
+  }
+  /** Ambil pilihan avatar dari form (dipakai editor & saat menyimpan). */
+  function readAvatarForm(f) {
+    const g = n => { const el = f.querySelector(`[name="${n}"]:checked`) || f.querySelector(`[name="${n}"]`); return el ? el.value : ''; };
+    const mode = g('avatarMode') || 'char';
+    return { avatar: g('avatar') || Icons.AVATARS[0], avatarMode: mode, avatarChar: { role: g('avaRole') || 'sma', hair: g('avaHair') || 'short', skin: Number(g('avaSkin')) || 0 }, photo: g('photo') || '' };
   }
   function bindAvatarPicker() {
-    const nameEl = view.querySelector('input[name=name]'); if (!nameEl) return;
-    const upd = () => view.querySelectorAll('.av-pick .avatar').forEach(el => { const ini = Icons.initials(nameEl.value); el.innerHTML = ini ? `<b>${h(ini)}</b>` : ICO('users', 20); });
-    nameEl.addEventListener('input', upd);
+    const ed = view.querySelector('.ava-editor'); if (!ed) return;
+    const f = ed.closest('form'), nameEl = f.querySelector('input[name=name]');
+    const panes = () => { const m = readAvatarForm(f).avatarMode; ed.querySelectorAll('.ava-pane').forEach(p => { p.hidden = p.dataset.pane !== m; }); };
+    const preview = () => { const a = readAvatarForm(f); $('#avaPreview').innerHTML = Icons.avatar(Object.assign(a, { name: nameEl ? nameEl.value : '' }), 'xl'); };
+    const thumbs = () => { const a = readAvatarForm(f); ed.querySelectorAll('.ava-role').forEach(l => { const r = l.querySelector('input').value; l.querySelector('.avatar').className = `avatar md av-${a.avatar} has-char`; l.querySelector('.avatar').innerHTML = Avatars.svg({ role: r, hair: a.avatarChar.hair, skin: a.avatarChar.skin }); }); };
+    ed.addEventListener('change', e => {
+      const n = e.target.name;
+      if (n === 'avaHair' || n === 'avaSkin' || n === 'avatar') thumbs();
+      if (n === 'avaRole' || n === 'avaHair' || n === 'avaSkin') { const m = ed.querySelector('[name=avatarMode][value=char]'); if (m) m.checked = true; }
+      if (e.target.id !== 'avaFile') { panes(); preview(); }
+    });
+    if (nameEl) nameEl.addEventListener('input', preview);
+    const file = $('#avaFile');
+    if (file) file.addEventListener('change', async () => {
+      const fl = file.files[0]; file.value = ''; if (!fl) return;
+      if (!/^image\/(jpeg|png|webp|gif|heic|heif)$/i.test(fl.type) && !/\.(jpe?g|png|webp|gif|heic)$/i.test(fl.name)) { toast('Pilih file gambar (JPG/PNG/WebP)'); return; }
+      if (fl.size > 25e6) { toast('Foto terlalu besar (maks 25 MB)'); return; }
+      try {
+        const url = await squarePhoto(fl, 320);
+        f.querySelector('input[name=photo]').value = url;
+        ed.querySelector('[name=avatarMode][value=photo]').checked = true;
+        const del = ed.querySelector('[data-act=ava-photo-del]'); if (del) del.hidden = false;
+        panes(); preview(); toast('Foto dipasang. Jangan lupa simpan.');
+      } catch (err) { toast('Foto tidak bisa dibaca: ' + err.message, 4000); }
+    });
+    panes();
+  }
+  /** Potong tengah jadi persegi, perkecil, simpan JPEG (aman untuk localStorage, metadata EXIF/lokasi ikut terbuang). */
+  function squarePhoto(file, size) {
+    return new Promise((res, rej) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        try {
+          const s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas');
+          c.width = c.height = size; const x = c.getContext('2d');
+          x.imageSmoothingQuality = 'high';
+          x.drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, size, size);
+          URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.85));
+        } catch (e) { URL.revokeObjectURL(url); rej(e); }
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); rej(new Error('format tidak didukung')); };
+      img.src = url;
+    });
   }
   function toast(msg, ms) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms || 2600); }
   function modal(html) {
@@ -226,7 +296,7 @@
     html: `<div class="row" style="margin:6px 0 10px"><div>${Art.mascot(70, 'wave')}</div><div class="speech grow"><b>Hai! Aku Nala</b><p class="small muted" style="margin:0">Ceritakan sedikit tentang dirimu supaya aku bisa menyesuaikan cara belajar.</p></div></div>
       <form class="card" data-form="onboard">
         <label>Nama tampilan</label><input name="name" required maxlength="40" placeholder="Nama kamu">
-        <label>Pilih warna avatar</label>${avatarPicker(Icons.AVATARS[0], '')}
+        <label>Pilih avatar</label>${avatarPicker(Icons.AVATARS[0], '', {})}
         <label>Apa yang ingin kamu pelajari?</label><input name="fields" placeholder="cth. Matematika, Python, Bahasa Inggris">
         <label>Target belajar</label><input name="goal" placeholder="cth. Lulus UTBK, paham kalkulus dasar">
         <div class="grid2"><div><label>Menit per hari</label><input name="studyTime" type="number" min="5" max="600" value="30"></div><div><label>Target harian</label><select name="dailyGoal"><option value="1">1 aktivitas</option><option value="2" selected>2 aktivitas</option><option value="3">3 aktivitas</option><option value="5">5 aktivitas</option></select></div></div>
@@ -1286,7 +1356,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
       after() { bindAvatarPicker(); },
       html: `<form class="card" data-form="profile">
           <label>Nama tampilan</label><input name="name" required maxlength="40" value="${h(p.name)}">
-          <label>Warna avatar</label>${avatarPicker(p.avatar, p.name)}
+          <label>Avatar</label>${avatarPicker(p.avatar, p.name, p)}
           <label>Bidang yang ingin dipelajari</label><input name="fields" value="${h(p.fields)}">
           <label>Target pembelajaran</label><input name="goal" value="${h(p.goal)}">
           <div class="grid2"><div><label>Menit per hari</label><input type="number" name="studyTime" min="5" max="600" value="${h(p.studyTime)}"></div>
@@ -1645,6 +1715,11 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'notif-open': { if (el._swiped) break; const n = D().notifications.find(x => x.id === ds.id); if (n) { n.read = true; Store.save(); if (n.link && VIEWS[n.link]) go(n.link); else modal(`<h3>${h(n.title)}</h3><p>${h(n.body)}</p><p class="muted tiny">${fmtTime(n.at)}</p><button class="btn block" data-act="close-modal">Tutup</button>`); } break; }
       case 'notif-clear': if (await askConfirm('Hapus semua notifikasi?', 'Riwayat notifikasi akan dikosongkan.', 'Hapus', 'Batal')) { D().notifications = []; Store.save(); render(); } break;
       case 'notif-perm': { const r = await Notify.requestPermission(); toast(r === 'granted' ? 'Notifikasi diizinkan' : r === 'denied' ? 'Notifikasi diblokir browser' : 'Notifikasi tidak didukung'); render(); break; }
+      case 'ava-photo-del': {
+        const f = el.closest('form'); if (!f) break;
+        f.querySelector('input[name=photo]').value = ''; const m = f.querySelector('[name=avatarMode][value=char]'); if (m) m.checked = true;
+        el.hidden = true; f.querySelector('.ava-editor').dispatchEvent(new Event('change', { bubbles: true })); toast('Foto dihapus. Simpan untuk menerapkan.'); break;
+      }
       case 'notif-test': if (Native.isNative) { try { await Native.test(); toast('Tutup aplikasi sekarang. Notifikasi uji muncul 5 detik lagi.', 5000); } catch (err) { toast(err.message, 5000); } break; }
         Notify.push({ title: 'Halo dari Nala!', body: 'Notifikasi berfungsi. Aku akan mengingatkanmu sesuai jadwal.', kind: 'ai' }); break;
       case 'perm-set': EduTools.perms()[ds.k] = ds.m; Store.save(); render(); break;
@@ -1789,7 +1864,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
     const c = f.dataset.course && Store.course(f.dataset.course);
     switch (kind) {
       case 'onboard':
-        Object.assign(D().profile, { name: v('name'), avatar: v('avatar') || Icons.AVATARS[0], fields: v('fields'), goal: v('goal'), studyTime: v('studyTime') || '30', dailyGoal: v('dailyGoal') || '2', theme: 'dark' }); Store.save();
+        Object.assign(D().profile, readAvatarForm(f), { name: v('name'), fields: v('fields'), goal: v('goal'), studyTime: v('studyTime') || '30', dailyGoal: v('dailyGoal') || '2', theme: 'dark' }); Store.save();
         go('home'); if (!AI.ready()) setTimeout(() => toast('Tip: ketuk "AI: off" untuk memasukkan API Key', 4000), 500);
         break;
       case 'course':
@@ -1827,7 +1902,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
         generateQuiz(c, t, { mode: v('mode'), difficulty: v('difficulty'), n: Math.max(3, Math.min(15, Number(v('n')) || 5)), types }); break;
       }
       case 'profile':
-        Object.assign(D().profile, { name: v('name'), avatar: v('avatar'), fields: v('fields'), goal: v('goal'), studyTime: v('studyTime'), dailyGoal: v('dailyGoal'), presentation: v('presentation'), aiStyle: v('aiStyle'), theme: v('theme') });
+        Object.assign(D().profile, readAvatarForm(f), { name: v('name'), fields: v('fields'), goal: v('goal'), studyTime: v('studyTime'), dailyGoal: v('dailyGoal'), presentation: v('presentation'), aiStyle: v('aiStyle'), theme: v('theme') });
         Store.save(); render(); toast('Profil disimpan'); break;
       case 'ai': {
         const cfg = readAIForm();

@@ -1034,3 +1034,36 @@ html.native .bottom-nav { padding-bottom: calc(8px + max(env(safe-area-inset-bot
 .splash-scene { position: relative; width: calc(100% + 32px); margin: 0 -16px; }
 .splash-nala { position: absolute; left: 0; right: 0; bottom: 58px; margin: 0 auto; width: 140px; z-index: 1; }
 .splash-scene .scene-svg { margin-top: 60px; }
+
+/* v7 — Avatar karakter & foto */
+.avatar.has-char, .avatar.has-photo { padding: 0; }
+.avatar.has-char svg { display: block; width: 100%; height: 100%; }
+.avatar.has-photo img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+.avatar.xl { width: 108px; height: 108px; font-size: 38px; border-width: 3px; }
+.ava-editor { margin-top: 4px; }
+.ava-top { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.ava-preview { flex: none; filter: drop-shadow(0 6px 18px rgba(255, 200, 61, .25)); }
+.ava-preview .avatar { animation: celPop .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.ava-mode { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.ava-mode label, .ava-chip { position: relative; cursor: pointer; }
+.ava-mode input, .ava-chip input, .ava-role input, .ava-skins input { position: absolute; opacity: 0; pointer-events: none; }
+.ava-mode span { display: block; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--stroke); background: var(--glass); font-weight: 700; font-size: 13.5px; text-align: center; transition: background .2s, border-color .2s; }
+.ava-mode input:checked + span { background: linear-gradient(180deg, #ffd65a, var(--nyala-2)); color: #23180a; border-color: transparent; }
+.ava-mode input:focus-visible + span, .ava-chip input:focus-visible + span { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.ava-sec { font-size: 11px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+.ava-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 8px; }
+.ava-role { display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; text-align: center; }
+.ava-role small { font-size: 10.5px; color: var(--muted); line-height: 1.15; }
+.ava-role .avatar { box-shadow: none; border-color: rgba(255, 255, 255, .25); transition: transform .2s cubic-bezier(.2, 1.6, .4, 1), box-shadow .2s; }
+.ava-role input:checked + .avatar { transform: scale(1.08); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--nyala); border-color: #fff; }
+.ava-role input:checked ~ small { color: var(--nyala); font-weight: 700; }
+.ava-role input:focus-visible + .avatar { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.ava-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ava-chip span { display: inline-block; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--stroke); background: var(--glass); font-size: 13px; font-weight: 600; }
+.ava-chip input:checked + span { background: var(--glass-2); border-color: var(--nyala); color: var(--nyala); }
+.ava-skins { display: flex; gap: 10px; }
+.ava-skins label { position: relative; cursor: pointer; }
+.ava-skins span { display: block; width: 32px; height: 32px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); transition: transform .2s; }
+.ava-skins input:checked + span { transform: scale(1.12); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--nyala); }
+.ava-pane[hidden] { display: none !important; }
+.ava-editor .av-pick .avatar { width: 34px; height: 34px; }
