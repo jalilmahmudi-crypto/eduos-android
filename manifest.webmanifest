@@ -1,14 +1,14 @@
 {
-  "name": "EduOS — Personal Adaptive AI Learning",
-  "short_name": "EduOS",
+  "name": "Kunang — Belajar sampai menyala",
+  "short_name": "Kunang",
   "description": "Belajar pribadi dengan AI Tutor adaptif, streak, quest, dan mastery tracking.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0b0a24",
-  "theme_color": "#0b0a24",
+  "background_color": "#0b0e2c",
+  "theme_color": "#0b0e2c",
   "lang": "id",
   "categories": ["education", "productivity"],
   "icons": [

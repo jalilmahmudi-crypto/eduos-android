@@ -1,4 +1,4 @@
-/* EduOS — Notifikasi, kalender, alarm belajar, dan pengingat.
+/* Kunang — Notifikasi, kalender, alarm belajar, dan pengingat.
    - Pusat notifikasi di dalam aplikasi (selalu bekerja).
    - Notifikasi sistem Android lewat service worker saat izin diberikan.
    - Saat aplikasi ditutup, browser tidak bisa menjadwalkan alarm tepat waktu; karena itu setiap
@@ -136,7 +136,7 @@
     // Streak dalam bahaya (malam hari, belum belajar)
     if (st.notif.streak && now.getHours() >= 19 && flags.streakNotified !== today && window.Engine) {
       const s = Engine.streakInfo();
-      if (s.state === 'pending' && s.count > 0) { flags.streakNotified = today; changed = true; push({ title: 'Streak ' + s.count + ' hari menunggumu', body: s.missed ? 'Kemarin terlewat. Belajar hari ini supaya api tidak redup!' : 'Belajar sebentar hari ini untuk menjaga apinya.', kind: 'streak', link: 'home' }); }
+      if (s.state === 'pending' && s.count > 0) { flags.streakNotified = today; changed = true; push({ title: 'Streak ' + s.count + ' hari menunggumu', body: s.missed ? 'Kemarin terlewat. Belajar hari ini supaya cahaya Nala tidak redup!' : 'Belajar sebentar hari ini untuk menjaga cahaya Nala.', kind: 'streak', link: 'home' }); }
     }
     // Jadwal course hari ini
     if (st.notif.schedule && now.getHours() >= 16 && flags.scheduleNotified !== today && window.Engine && !Engine.streakInfo().studiedToday) {
@@ -175,11 +175,11 @@
   const BYDAY = { Min: 'SU', Sen: 'MO', Sel: 'TU', Rab: 'WE', Kam: 'TH', Jum: 'FR', Sab: 'SA' };
   function ics() {
     ensure();
-    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EduOS//ID', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:EduOS'];
+    const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kunang//ID', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Kunang'];
     const alarm = (min, text) => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + icsEsc(text), 'TRIGGER:-PT' + Math.max(0, min) + 'M', 'END:VALARM'];
     for (const ev of D().events) {
       const s = evStart(ev), e = new Date(+s + (ev.duration || 30) * 6e4);
-      L.push('BEGIN:VEVENT', 'UID:' + ev.id + '@eduos', 'DTSTAMP:' + icsDate(new Date()), 'DTSTART:' + icsDate(s), 'DTEND:' + icsDate(e), 'SUMMARY:' + icsEsc(ev.title), 'DESCRIPTION:' + icsEsc(ev.note || 'Sesi belajar EduOS'), ...alarm(ev.remindBefore || 0, ev.title), 'END:VEVENT');
+      L.push('BEGIN:VEVENT', 'UID:' + ev.id + '@eduos', 'DTSTAMP:' + icsDate(new Date()), 'DTSTART:' + icsDate(s), 'DTEND:' + icsDate(e), 'SUMMARY:' + icsEsc(ev.title), 'DESCRIPTION:' + icsEsc(ev.note || 'Sesi belajar Kunang'), ...alarm(ev.remindBefore || 0, ev.title), 'END:VEVENT');
     }
     for (const a of D().alarms.filter(x => x.enabled)) {
       const first = new Date(dayKey(Date.now()) + 'T' + a.time), e = new Date(+first + 30 * 6e4);
@@ -195,7 +195,7 @@
   }
   function googleCalUrl(ev) {
     const s = evStart(ev), e = new Date(+s + (ev.duration || 30) * 6e4);
-    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.title) + '&dates=' + icsDate(s) + '/' + icsDate(e) + '&details=' + encodeURIComponent((ev.note || '') + '\nDibuat di EduOS');
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(ev.title) + '&dates=' + icsDate(s) + '/' + icsDate(e) + '&details=' + encodeURIComponent((ev.note || '') + '\nDibuat di Kunang');
   }
 
   window.Notify = { DAYS, dayKey, hm, push, requestPermission, permission, unread, markAllRead, beep, startRing, stopRing, addEvent, removeEvent, eventsOn, upcoming, evStart, addAlarm, removeAlarm, addReminder, removeReminder, snooze, tick, start, ics, googleCalUrl, ensure, syncSW };

@@ -1,5 +1,5 @@
-/* EduOS — Hak akses AI (agen Edu).
-   Edu boleh mengelola kalender, alarm, pengingat, notifikasi, course/topik, jadwal, dan mode istirahat
+/* Kunang — Hak akses AI (agen Nala).
+   Nala boleh mengelola kalender, alarm, pengingat, notifikasi, course/topik, jadwal, dan mode istirahat
    sesuai izin yang diatur pengguna. Setiap tindakan dicatat dan bisa dibatalkan. Menghapus selalu minta konfirmasi. */
 (function () {
   const D = () => Store.data;
@@ -25,7 +25,7 @@
 
   const TOOLS = [
     { name: 'get_app_state', perm: null, description: 'Lihat kondisi terkini: tanggal & jam sekarang, profil, course & topik beserta mastery, streak, target harian, jadwal 7 hari ke depan, alarm, dan pengingat. Panggil ini sebelum menjadwalkan sesuatu.', parameters: S({}) },
-    { name: 'create_calendar_event', perm: 'calendar', description: 'Buat jadwal/sesi belajar di kalender EduOS.', parameters: S({ title: str('Judul sesi'), date: str('Tanggal YYYY-MM-DD'), time: str('Jam mulai HH:MM (24 jam)'), duration_min: num('Durasi menit'), remind_before_min: num('Pengingat berapa menit sebelum mulai'), course_title: str('Nama course terkait (opsional)'), note: str('Catatan (opsional)') }, ['title', 'date', 'time']) },
+    { name: 'create_calendar_event', perm: 'calendar', description: 'Buat jadwal/sesi belajar di kalender Kunang.', parameters: S({ title: str('Judul sesi'), date: str('Tanggal YYYY-MM-DD'), time: str('Jam mulai HH:MM (24 jam)'), duration_min: num('Durasi menit'), remind_before_min: num('Pengingat berapa menit sebelum mulai'), course_title: str('Nama course terkait (opsional)'), note: str('Catatan (opsional)') }, ['title', 'date', 'time']) },
     { name: 'delete_calendar_event', perm: 'calendar', destructive: true, description: 'Hapus jadwal kalender berdasarkan id (dari get_app_state).', parameters: S({ id: str('id jadwal') }, ['id']) },
     { name: 'set_study_alarm', perm: 'alarm', description: 'Pasang alarm belajar berulang (berbunyi & notifikasi saat aplikasi terbuka; bisa diekspor ke kalender HP).', parameters: S({ time: str('Jam HH:MM'), days, label: str('Label alarm') }, ['time']) },
     { name: 'delete_study_alarm', perm: 'alarm', destructive: true, description: 'Hapus alarm belajar berdasarkan id.', parameters: S({ id: str('id alarm') }, ['id']) },
@@ -155,7 +155,7 @@
     open_screen: 'membuka layar ' + i.screen,
   }[name] || name);
 
-  const SYSTEM = `Kamu punya hak akses ke aplikasi EduOS melalui tools (kalender, alarm, pengingat, notifikasi, course, jadwal, mode istirahat).
+  const SYSTEM = `Kamu punya hak akses ke aplikasi Kunang melalui tools (kalender, alarm, pengingat, notifikasi, course, jadwal, mode istirahat).
 - Gunakan tools bila pengguna meminta, atau bila jelas membantu (mis. "ingatkan aku besok" → create_reminder). Panggil get_app_state dulu untuk tahu tanggal/jam sekarang dan jadwal yang ada.
 - Setelah bertindak, sebutkan singkat apa yang kamu lakukan. Jangan mengaku melakukan sesuatu bila tool gagal atau ditolak.
 - Jangan menghapus apa pun kecuali diminta jelas. Hormati waktu istirahat: jangan menjadwalkan belajar larut malam (setelah 22:00) kecuali diminta.

@@ -1,6 +1,6 @@
-/* EduOS — Percakapan AI Tutor.
+/* Kunang — Percakapan AI Tutor.
    Setiap course punya daftar percakapan sendiri (course.convos). Teks pesan disimpan bersama data
-   EduOS; isi lampiran (gambar/dokumen) disimpan di IndexedDB agar tidak memenuhi localStorage. */
+   Kunang; isi lampiran (gambar/dokumen) disimpan di IndexedDB agar tidak memenuhi localStorage. */
 (function () {
   const D = () => Store.data;
 

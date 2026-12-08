@@ -1,6 +1,6 @@
-/* EduOS — AI Provider Gateway (PRD Dok. 13)
+/* Kunang — AI Provider Gateway (PRD Dok. 13)
    Bring-your-own-key: permintaan dikirim langsung dari perangkat ke penyedia pilihan pengguna.
-   Mendukung: teks, gambar (vision), tool calling (agen Edu), web fetch (Anthropic), video YouTube (Gemini). */
+   Mendukung: teks, gambar (vision), tool calling (agen Nala), web fetch (Anthropic), video YouTube (Gemini). */
 (function () {
   const PROVIDERS = {
     anthropic: { label: 'Anthropic (Claude)', models: ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'], defaultModel: 'claude-opus-5-5', keyHint: 'sk-ant-...', keyUrl: 'https://console.anthropic.com/settings/keys', web: true, video: false },

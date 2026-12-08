@@ -1,4 +1,4 @@
-/* EduOS — UI (mobile-first, gaya game). Render berbasis string + event delegation. */
+/* Kunang — UI (mobile-first, gaya game). Render berbasis string + event delegation. */
 (function () {
   const $ = s => document.querySelector(s);
   const view = $('#view');
@@ -74,6 +74,52 @@
     clearTimeout(banner._t); banner._t = setTimeout(() => b.classList.remove('show'), 5200);
     updateBell(true);
   }
+  /* ================= Perayaan gamifikasi (level, rank, achievement, streak) ================= */
+  const RANK_DESC = { Percik: 'Percikan cahaya pertamamu.', Kerlip: 'Cahayamu mulai berkerlip konsisten.', Pijar: 'Kamu berpijar — pemahamanmu makin kuat.', Nyala: 'Menyala terang! Kamu jadi panutan belajar.', Suar: 'Seperti suar, kamu menerangi jalan belajarmu sendiri.', Purnama: 'Puncak cahaya. Luar biasa!' };
+  const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
+  const celQueue = []; let celOpen = false;
+  function celebrate(c) { celQueue.push(c); if (!celOpen) { celOpen = true; setTimeout(nextCelebration, 500); } }
+  function nextCelebration() {
+    const c = celQueue.shift(); if (!c) { celOpen = false; return; }
+    if (['splash', 'onboarding'].includes(route.name)) { celQueue.unshift(c); celOpen = false; return; }
+    celOpen = true;
+    let el = $('#celebrate');
+    if (!el) { el = document.createElement('div'); el.id = 'celebrate'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); el.addEventListener('click', e => { if (e.target.closest('[data-cel-close]')) closeCelebration(); }); }
+    const tones = { levelup: 'cheer', rankup: 'proud', achievement: 'happy', streak: 'cheer' };
+    const art = c.type === 'levelup' ? `<div class="cel-level">${Art.mascot(120, 'cheer')}<span class="cel-lvnum">${c.level}</span></div>`
+      : c.type === 'rankup' ? Art.badge(160, rankTier(c.rank))
+        : c.type === 'achievement' ? Art.medal(150, Icons.has(c.ic) ? c.ic : 'medal', ACH_TONE[c.id] || 'gold')
+          : Art.jar(160, 'on', c.count);
+    const kicker = { levelup: 'Naik level', rankup: 'Rank baru', achievement: 'Achievement terbuka', streak: 'Streak menyala' }[c.type];
+    const title = c.type === 'levelup' ? 'Level ' + c.level : c.type === 'rankup' ? c.rank : c.type === 'achievement' ? c.title : c.count + ' hari menyala!';
+    const body = c.type === 'levelup' ? 'Cahayamu makin terang. Terus kumpulkan XP dari belajar, kuis, dan quest.'
+      : c.type === 'rankup' ? (RANK_DESC[c.rank] || '') : c.type === 'achievement' ? c.desc : `Toples kunangmu terisi ${c.count} hari berturut-turut. Jangan biarkan redup!`;
+    const flies = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2, r = 110 + (i % 3) * 30; return `<i style="left:50%;top:50%;--dx:${Math.round(Math.cos(a) * r)}px;--dy:${Math.round(Math.sin(a) * r)}px;animation-delay:${(i % 5) * 0.25}s"></i>`; }).join('');
+    el.innerHTML = `<div class="cel-card">
+        <div class="cel-art">${Art.rays(220)}<div class="cel-flies">${flies}</div>${art}</div>
+        <div class="cel-kicker">${h(kicker)}</div>
+        <div class="cel-title">${h(title)}</div>
+        <p class="cel-body">${h(body || '')}</p>
+        ${c.type === 'levelup' ? `<div class="cel-stats"><span>${Art.orb(18)} ${Number(c.xp || 0).toLocaleString('id-ID')} XP</span></div>` : ''}
+        <div class="row" style="justify-content:center;gap:8px"><button class="btn pill" data-cel-close style="min-width:180px">Lanjut ${ICON.arrow}</button></div>
+        <div class="tiny muted" style="margin-top:10px">${Art.mascot(28, tones[c.type])} Nala ikut senang!</div>
+      </div>`;
+    el.hidden = false;
+    try { Notify.beep(1); } catch (e) { /* abaikan */ }
+    if (navigator.vibrate) navigator.vibrate([30, 40, 30]);
+    setTimeout(() => FX.burst(innerWidth / 2, innerHeight * 0.38, c.type === 'levelup' ? 'Level ' + c.level : ''), 250);
+    el.querySelector('[data-cel-close]').focus({ preventScroll: true });
+  }
+  function closeCelebration() { const el = $('#celebrate'); if (el) { el.hidden = true; el.innerHTML = ''; } setTimeout(nextCelebration, 250); }
+  addEventListener('kunang:levelup', e => celebrate({ type: 'levelup', level: e.detail.level, xp: e.detail.xp }));
+  addEventListener('kunang:rankup', e => celebrate({ type: 'rankup', rank: e.detail.rank }));
+  addEventListener('kunang:achievement', e => celebrate(Object.assign({ type: 'achievement' }, e.detail)));
+  addEventListener('kunang:reward', () => {
+    const s = Engine.streakInfo(), f = D().settings.flags = D().settings.flags || {};
+    if (s.state === 'on' && STREAK_MILESTONES.includes(s.count) && f.streakCel !== s.count + '@' + Engine.dayKey(Date.now())) { f.streakCel = s.count + '@' + Engine.dayKey(Date.now()); Store.save(); celebrate({ type: 'streak', count: s.count }); }
+  });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && celOpen) closeCelebration(); });
+
   function bellBtn() { const n = Notify.unread(); return `<button class="icon-btn bell" data-act="go" data-to="notifications" aria-label="Notifikasi">${ICON.bell}${n ? `<span class="count">${n > 9 ? '9+' : n}</span>` : ''}</button>`; }
   function updateBell(ring) {
     const n = Notify.unread();
@@ -104,7 +150,8 @@
     return false;
   }
   function aiErr(e) { return '<div class="notice">' + ICO('warn', 16) + ' ' + h(e && e.message || e) + (e && ['nokey', 'auth', 'model'].includes(e.kind) ? ' <a href="#" data-act="go" data-to="aiSettings">Buka Pengaturan AI</a>' : '') + '</div>'; }
-  const rankTier = name => Engine.RANKS.findIndex(r => r.name === name);
+  const rankTier = name => Math.max(0, Engine.RANKS.findIndex(r => r.name === name));
+  const ACH_TONE = { 'first-course': 'violet', 'first-quiz': 'cyan', 'first-mastery': 'pink', 'five-mastery': 'blue', comeback: 'green', 'streak-7': 'orange', curious: 'gold' };
 
   /* ================= Router (dengan transisi geser) ================= */
   let route = { name: 'home', p: {} };
@@ -146,7 +193,7 @@
     const out = (VIEWS[route.name] || VIEWS.home)(route.p) || {};
     const bare = route.name === 'splash' || route.name === 'onboarding' || out.bare;
     $('#topbar').classList.toggle('hidden', !!out.noTop || route.name === 'splash');
-    $('#topTitle').textContent = out.title || 'EduOS';
+    $('#topTitle').textContent = out.title || 'Kunang';
     $('#backBtn').hidden = TOP.includes(route.name) || route.name === 'splash';
     $('#bottomNav').style.display = bare ? 'none' : '';
     const navKey = { course: 'learn', topic: 'learn', quiz: 'learn', recovery: 'progress', quests: 'home', calendar: 'home', notifications: 'home', aiSettings: 'profile', aiAccess: 'profile', portfolio: 'profile', editProfile: 'profile' }[route.name] || route.name;
@@ -167,16 +214,16 @@
   VIEWS.splash = () => ({
     html: `<div class="splash">
       <div><div class="float" style="display:inline-block">${Art.logo(96)}</div>
-        <div class="logo">EduOS</div><div class="tagline">Learn • Practice • Master</div>
-        <p class="muted" style="margin-top:14px">Teman belajar pribadimu,<br>dengan AI Tutor yang menyesuaikan kemampuanmu.</p></div>
-      <div style="width:100%">${Art.islands()}<div class="float" style="display:inline-block;margin-top:-30px">${Art.mascot(150, 'wave')}</div></div>
+        <div class="logo">Kunang</div><div class="tagline">Belajar sampai menyala</div>
+        <p class="muted" style="margin-top:14px">Kenalan dengan Nala, kunang-kunang teman belajarmu.<br>AI Tutor yang menyesuaikan kemampuanmu.</p></div>
+      <div class="splash-scene"><div class="splash-nala float">${Art.mascot(140, 'wave')}</div>${Art.scene(170)}</div>
       <button class="btn block pill" style="max-width:300px" data-act="go" data-to="onboarding">Mulai ${ICON.arrow}</button>
     </div>`,
   });
 
   VIEWS.onboarding = () => ({
     title: 'Kenalan dulu',
-    html: `<div class="row" style="margin:6px 0 10px"><div>${Art.mascot(70, 'wave')}</div><div class="speech grow"><b>Hai! Aku Edu</b><p class="small muted" style="margin:0">Ceritakan sedikit tentang dirimu supaya aku bisa menyesuaikan cara belajar.</p></div></div>
+    html: `<div class="row" style="margin:6px 0 10px"><div>${Art.mascot(70, 'wave')}</div><div class="speech grow"><b>Hai! Aku Nala</b><p class="small muted" style="margin:0">Ceritakan sedikit tentang dirimu supaya aku bisa menyesuaikan cara belajar.</p></div></div>
       <form class="card" data-form="onboard">
         <label>Nama tampilan</label><input name="name" required maxlength="40" placeholder="Nama kamu">
         <label>Pilih warna avatar</label>${avatarPicker(Icons.AVATARS[0], '')}
@@ -191,31 +238,31 @@
   function streakCard(compact) {
     const s = Engine.streakInfo();
     const msg = {
-      on: 'Kamu sudah belajar hari ini. Api tetap menyala!',
-      pending: s.missed === 0 ? 'Belajar hari ini untuk menambah streak.' : 'Kemarin terlewat. Belajar hari ini supaya api tidak redup!',
-      dim: 'Streak redup karena 2 hari tidak belajar. Belajar sekarang untuk menyalakannya lagi.',
+      on: 'Kamu sudah belajar hari ini. Cahaya Nala tetap menyala!',
+      pending: s.missed === 0 ? 'Belajar hari ini untuk menambah streak.' : 'Kemarin terlewat. Belajar hari ini supaya cahaya tidak redup!',
+      dim: 'Toplesmu gelap karena 2 hari tidak belajar. Belajar sekarang untuk menyalakannya lagi.',
       frozen: 'Mode istirahat: streak dibekukan, tidak akan redup.',
       none: 'Mulai belajar untuk menyalakan streak pertamamu.',
     }[s.state];
     return `<div class="card ${s.state === 'on' ? 'glow' : ''} clickable" data-act="go" data-to="quests">
-      <div class="streak-card"><div class="flame ${s.state}">${ICO('flame', 44, 'flame-ic')}</div>
+      <div class="streak-card"><div class="flame jar">${Art.jar(compact ? 48 : 60, s.state === 'none' ? 'dim' : s.state, s.count)}</div>
         <div class="grow"><div class="row" style="gap:6px;align-items:baseline"><span class="streak-num ${s.state === 'dim' ? 'dim' : ''}" data-count="${s.count}">${s.count}</span><b>hari streak</b>${s.state === 'dim' ? '<span class="chip">redup</span>' : s.state === 'frozen' ? '<span class="chip accent">dibekukan</span>' : ''}</div>
           <div class="muted small">${msg}</div></div></div>
-      ${compact ? '' : `<div class="week">${s.week.map(d => `<div class="d">${d.full}<div class="dot ${d.done ? 'done' : ''} ${d.rest && !d.done ? 'rest' : ''} ${d.today ? 'today' : ''} ${d.future ? 'future' : ''}">${d.done ? ICO('flame', 16) : d.rest ? ICO('snow', 14) : ''}</div></div>`).join('')}</div>
+      ${compact ? '' : `<div class="week">${s.week.map(d => `<div class="d">${d.full}<div class="dot ${d.done ? 'done' : ''} ${d.rest && !d.done ? 'rest' : ''} ${d.today ? 'today' : ''} ${d.future ? 'future' : ''}">${d.done ? '<i class="fly-dot"></i>' : d.rest ? ICO('snow', 14) : ''}</div></div>`).join('')}</div>
       <div class="muted tiny" style="margin-top:8px">Rekor terpanjang: ${s.best} hari</div>`}
     </div>`;
   }
 
-  /** Pose maskot & kalimat Edu menyesuaikan kondisi pengguna. */
+  /** Pose maskot & kalimat Nala menyesuaikan kondisi pengguna. */
   let tipIdx = 0;
   function eduTips() {
     const s = Engine.streakInfo(), gs = Engine.gaps(), up = Notify.upcoming(1)[0], g = Engine.dailyGoal(), name = D().profile.name;
     const tips = [];
     if (!AI.ready()) tips.push({ pose: 'wave', text: `Hai ${name}! Ketuk "AI: off" di atas & masukkan API Key supaya aku bisa bantu penuh.` });
     if (D().game.restMode) tips.push({ pose: 'sleep', text: 'Istirahat dulu ya. Streak-mu aman, aku jaga.' });
-    if (s.state === 'dim') tips.push({ pose: 'sleep', text: 'Apiku redup nih… satu sesi singkat bisa menyalakannya lagi!' });
-    if (s.state === 'pending') tips.push({ pose: 'wave', text: s.missed ? 'Kemarin kita bolos. Yuk belajar hari ini biar api tetap menyala.' : `Streak ${s.count} hari! Belajar sebentar hari ini?` });
-    if (s.state === 'on') tips.push({ pose: 'cheer', text: g.done >= g.target ? 'Target hari ini tercapai! Kamu keren!' : 'Api menyala! Tinggal ' + (g.target - g.done) + ' aktivitas lagi untuk target harian.' });
+    if (s.state === 'dim') tips.push({ pose: 'sad', text: 'Cahayaku redup nih… satu sesi singkat bisa menyalakannya lagi!' });
+    if (s.state === 'pending') tips.push({ pose: 'wave', text: s.missed ? 'Kemarin kita bolos. Yuk belajar hari ini biar cahayaku tetap menyala.' : `Streak ${s.count} hari! Belajar sebentar hari ini?` });
+    if (s.state === 'on') tips.push({ pose: 'cheer', text: g.done >= g.target ? 'Target hari ini tercapai! Kamu keren!' : 'Cahayaku menyala! Tinggal ' + (g.target - g.done) + ' aktivitas lagi untuk target harian.' });
     if (up) tips.push({ pose: 'talk', text: `Jadwal berikutnya: ${up.title} ${up.dayOffset ? up.dayOffset === 1 ? 'besok' : up.dayOffset + ' hari lagi' : 'hari ini'}${up.time ? ' jam ' + up.time : ''}.` });
     if (gs[0]) tips.push({ pose: 'think', text: `"${gs[0].topic.title}" masih ${gs[0].topic.mastery ?? 0}%. Mau latihan bareng aku?` });
     if (AI.ready()) tips.push({ pose: 'happy', text: 'Bilang saja "ingatkan aku belajar jam 7 malam" — aku bisa pasang alarm & jadwal untukmu.' });
@@ -224,7 +271,7 @@
   }
   function eduTip() {
     const tips = eduTips(), t = tips[tipIdx % tips.length];
-    return `<div class="edu-tip"><div class="mascot-tap" data-act="edu-tip" title="Ketuk Edu">${Art.mascot(64, t.pose)}</div><div class="speech grow">${h(t.text)}</div></div>`;
+    return `<div class="edu-tip"><div class="mascot-tap" data-act="edu-tip" title="Ketuk Nala">${Art.mascot(64, t.pose)}</div><div class="speech grow">${h(t.text)}</div></div>`;
   }
 
   function continueCard(course, topic) {
@@ -259,7 +306,7 @@
 
       <div class="card hero level-card clickable tilt" data-act="go" data-to="quests">
         <div class="grow"><div class="lv">Level <span data-count="${lp.level}">${lp.level}</span></div><div class="small muted">${rk.rank.name}</div>
-          <div style="margin-top:12px">${bar(lp.pct, 'gold thick')}</div><div class="small" style="margin-top:6px"><span data-count="${g.xp}">${g.xp}</span> / ${xpNext.toLocaleString('id-ID')} XP</div></div>
+          <div style="margin-top:12px">${bar(lp.pct, 'gold thick')}</div><div class="small xp-line" style="margin-top:6px">${Art.orb(18)}<span data-count="${g.xp}">${g.xp}</span> / ${xpNext.toLocaleString('id-ID')} XP</div></div>
         <div class="badge-wrap float">${Art.badge(92, rankTier(rk.rank.name))}</div>
       </div>
 
@@ -272,8 +319,8 @@
         <div class="row" style="margin-top:6px"><div class="grow">${bar(goal.done / goal.target * 100)}</div><b class="small">${goal.done}/${goal.target}</b></div></div></div></div>
 
       <div class="section-head"><h2>Agenda</h2><button class="link" data-act="go" data-to="calendar">Kalender ${ICO('chevR', 14)}</button></div>
-      <div class="card">${up.length ? up.map(e => `<div class="agenda-item" style="padding:6px 0"><div class="time">${e.time || '—'}</div><div class="grow"><b class="small">${h(e.title)}</b><div class="muted tiny">${e.dayOffset ? e.dayOffset === 1 ? 'Besok' : e.date : 'Hari ini'}${e.by === 'ai' ? ' · <span class="by-ai">oleh Edu</span>' : ''}</div></div></div>`).join('')
-        : `<div class="row"><div class="grow muted small">Belum ada jadwal. Buat sendiri atau minta Edu: "buatkan jadwal belajar minggu ini".</div><button class="btn small" data-act="go" data-to="calendar">+ Jadwal</button></div>`}</div>
+      <div class="card">${up.length ? up.map(e => `<div class="agenda-item" style="padding:6px 0"><div class="time">${e.time || '—'}</div><div class="grow"><b class="small">${h(e.title)}</b><div class="muted tiny">${e.dayOffset ? e.dayOffset === 1 ? 'Besok' : e.date : 'Hari ini'}${e.by === 'ai' ? ' · <span class="by-ai">oleh Nala</span>' : ''}</div></div></div>`).join('')
+        : `<div class="row"><div class="grow muted small">Belum ada jadwal. Buat sendiri atau minta Nala: "buatkan jadwal belajar minggu ini".</div><button class="btn small" data-act="go" data-to="calendar">+ Jadwal</button></div>`}</div>
 
       <div class="section-head"><h2>Lanjutkan Belajar</h2><button class="link" data-act="go" data-to="learn">Lihat semua ${ICO('chevR', 14)}</button></div>
       ${conts.length ? `<div class="carousel" id="contCarousel">${conts.map(x => continueCard(x.course, x.topic)).join('')}</div>${conts.length > 1 ? `<div class="dots" id="contDots">${conts.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`
@@ -294,8 +341,8 @@
 
   function questCard(q) {
     const ic = ICO({ 'Remedial Quest': 'pulse', 'Daily Quest': 'gift', 'Night Quest': 'moon', 'Learning Challenge': 'swords' }[q.kind] || 'target', 24);
-    return `<div class="card"><div class="quest-row"><div class="quest-ic">${ic}</div>
-      <div class="grow"><div class="row between"><span class="chip accent">${h(q.kind)}</span><span class="tiny muted">+${q.xp} XP${q.rp ? ' · +' + q.rp + ' RP' : ''}</span></div>
+    return `<div class="card"><div class="quest-row"><div class="quest-chest-wrap" title="${h(q.kind)}">${Art.chest(54, q.done)}<span class="quest-kind-ic">${ic}</span></div>
+      <div class="grow"><div class="row between"><span class="chip accent">${h(q.kind)}</span><span class="xp-chip tiny">${Art.orb(16)}+${q.xp} XP${q.rp ? ' · +' + q.rp + ' RP' : ''}</span></div>
         <div style="font-weight:700;margin-top:4px">${h(q.title)}</div><div class="muted tiny">${h(q.why)}</div>
         <div class="row" style="margin-top:8px">${q.done ? '<span class="chip good">' + ICO('check', 13) + ' Selesai</span>' : `<button class="btn small" data-act="go" data-to="topic" data-course="${q.courseId}" data-topic="${q.topicId}">Kerjakan</button>${q.check === 'manual' ? `<button class="btn small secondary" data-act="quest-done" data-id="${q.id}">Tandai selesai</button>` : ''}`}</div></div></div></div>`;
   }
@@ -355,7 +402,7 @@
         <button class="btn danger small" style="margin-top:24px" data-act="del-course" data-course="${c.id}">Hapus course</button>`;
     } else if (tab === 'materi') {
       body = `<div class="row between"><b>Materi</b><button class="btn small" data-act="new-material" data-course="${c.id}">+ Materi</button></div>
-        <p class="muted small" style="margin-top:6px">Materi dibaca Edu sebagai sumber: YouTube, website, PDF, PowerPoint, Word, Excel, foto catatan, dan teks.</p>
+        <p class="muted small" style="margin-top:6px">Materi dibaca Nala sebagai sumber: YouTube, website, PDF, PowerPoint, Word, Excel, foto catatan, dan teks.</p>
         ${c.materials.length ? c.materials.map(m => materialCard(c, m)).join('') : '<div class="card empty small">Belum ada materi.</div>'}`;
     } else if (tab === 'kuis') {
       const as = D().assessments.filter(a => a.courseId === c.id).slice().reverse();
@@ -391,7 +438,7 @@
     const meta = [K.label, mt.pages ? mt.pages + ' hal.' : '', mt.slides ? mt.slides + ' slide' : '', mt.author || mt.host || '', m.content ? Math.max(1, Math.round(m.content.length / 1000)) + 'rb karakter' : '', mt.via ? 'via ' + mt.via : ''].filter(Boolean).join(' · ');
     const preview = m.summary ? `<div class="small muted" style="margin-top:8px">${md(m.summary.slice(0, 260))}${m.summary.length > 260 ? '…' : ''}</div>`
       : m.content ? `<p class="muted small" style="margin-top:8px">${h(m.content.slice(0, 160))}${m.content.length > 160 ? '…' : ''}</p>`
-        : m.type === 'youtube' ? '<p class="muted tiny" style="margin-top:6px">Belum ada isi video. Tambahkan transkrip atau ringkasan AI agar Edu bisa memakainya.</p>' : '';
+        : m.type === 'youtube' ? '<p class="muted tiny" style="margin-top:6px">Belum ada isi video. Tambahkan transkrip atau ringkasan AI agar Nala bisa memakainya.</p>' : '';
     return `<div class="card"><div class="row" style="align-items:flex-start">${thumb}<div class="grow"><b>${h(m.title)}</b><div class="muted tiny">${h(meta)}</div>${t ? `<div class="muted tiny">Topik: ${h(t.title)}</div>` : ''}
         ${m.truncated ? `<div class="tiny" style="color:var(--gold)">Disimpan ${Materials.MAX_STORE.toLocaleString('id-ID')} dari ${m.truncated.toLocaleString('id-ID')} karakter (batas penyimpanan perangkat).</div>` : ''}</div></div>
       ${preview}${m.note ? `<p class="small muted">${h(m.note)}</p>` : ''}
@@ -447,7 +494,7 @@
     }).join('\n');
     return `Course: ${c.title}\nDeskripsi: ${c.desc || '-'}\nTopik & status mastery:\n${topics}\n${errs.length ? 'Kesalahan yang sering terjadi:\n' + errs.map(e => '- ' + e).join('\n') + '\n' : ''}\nMateri course (sumber utama):\n${matText || '(belum ada materi — jelaskan dari pengetahuan umum dan sebutkan bahwa ini bukan dari materi course)'}`;
   }
-  const TUTOR_RULES = `Kamu adalah Edu, AI Tutor EduOS — pendamping belajar pribadi berbahasa Indonesia yang ramah.
+  const TUTOR_RULES = `Kamu adalah Nala, AI Tutor Kunang — pendamping belajar pribadi berbahasa Indonesia yang ramah.
 Aturan:
 - Utamakan pemahaman, bukan memberi jawaban langsung. Pandu langkah demi langkah.
 - Jelaskan alasan di balik rekomendasimu.
@@ -540,7 +587,7 @@ Aturan:
       ['calendar', 'Atur jadwal belajarku', 'Atur jadwal belajarku minggu ini berdasarkan topik yang paling perlu diperkuat, lalu pasang pengingat.'],
     ];
     return `<div class="chat-welcome"><div class="float" style="display:inline-block">${Art.mascot(84, 'wave')}</div>
-      <h2 style="margin:8px 0 4px">Mau belajar apa hari ini?</h2><p class="muted small">Edu memakai materi & progres course <b>${h(c.title)}</b>. Bisa menjelaskan, membuat kuis, diagram, dan mengatur jadwalmu.</p>
+      <h2 style="margin:8px 0 4px">Mau belajar apa hari ini?</h2><p class="muted small">Nala memakai materi & progres course <b>${h(c.title)}</b>. Bisa menjelaskan, membuat kuis, diagram, dan mengatur jadwalmu.</p>
       <div class="sugg-grid">${sugg.map(([ic, l, q]) => `<button class="sugg" data-act="chat-sugg" data-q="${h(q)}"><span class="sugg-ic">${ICO(ic, 20)}</span><b>${h(l)}</b><span class="tiny muted">${h(q.length > 60 ? q.slice(0, 58) + '…' : q)}</span></button>`).join('')}</div></div>`;
   }
 
@@ -566,7 +613,7 @@ Aturan:
 
   VIEWS.tutor = p => {
     const cs = D().courses;
-    if (!cs.length) return { title: 'AI Tutor', html: `<div class="card empty" style="margin-top:20px"><div class="float" style="display:inline-block">${Art.mascot(110, 'wave')}</div><h3>Halo, aku Edu!</h3><p>Buat course dulu supaya aku bisa memakai materi dan progresmu.</p><button class="btn pill" data-act="new-course">+ Buat course</button></div>` };
+    if (!cs.length) return { title: 'AI Tutor', html: `<div class="card empty" style="margin-top:20px"><div class="float" style="display:inline-block">${Art.mascot(110, 'wave')}</div><h3>Halo, aku Nala!</h3><p>Buat course dulu supaya aku bisa memakai materi dan progresmu.</p><button class="btn pill" data-act="new-course">+ Buat course</button></div>` };
     const c = Store.course(p.course) || Store.course(D().game.lastCourse) || cs[0];
     const v = (p.convo && Convos.get(c, p.convo)) || Convos.current(c);
     D().game.lastCourse = c.id; Convos.setCurrent(c, v.id);
@@ -580,7 +627,7 @@ Aturan:
         <div class="drawer-scrim ${drawerOpen ? 'show' : ''}" data-act="chat-drawer"></div>
         <div class="chat-main" id="chatMain">
           <header class="chat-top"><button class="icon-btn" data-act="chat-drawer" aria-label="Daftar percakapan">${ICO('menu', 20)}</button>
-            <div class="grow chat-title"><b>${h(v.title)}</b><span class="tiny muted">${h(c.title)} · <span class="${AI.ready() ? 'online' : ''}">${AI.ready() ? '<i class="live-dot"></i>Edu online' : 'AI belum aktif'}</span></span></div>
+            <div class="grow chat-title"><b>${h(v.title)}</b><span class="tiny muted">${h(c.title)} · <span class="${AI.ready() ? 'online' : ''}">${AI.ready() ? '<i class="live-dot"></i>Nala online' : 'AI belum aktif'}</span></span></div>
             <button class="icon-btn" data-act="chat-new" aria-label="Percakapan baru" title="Percakapan baru">${ICO('note', 19)}</button></header>
           <div class="chat-msgs" id="chatMsgs">${v.messages.length ? v.messages.map(m => msgHTML(m, v)).join('') : welcomeHTML(c, v)}</div>
           <button class="jump" id="jumpBtn" data-act="chat-jump" hidden aria-label="Ke pesan terbaru">${ICO('arrowDown', 18)}</button>
@@ -588,10 +635,10 @@ Aturan:
             <div class="comp-chips">${v.mode && v.mode !== 'bebas' ? `<span class="chip accent">${ICO(modeX.ic, 13)} ${h(modeLbl)} <button type="button" class="att-x inline" data-act="chat-mode" data-mode="bebas" aria-label="Hapus mode">${ICO('x', 12)}</button></span>` : ''}${topic ? `<span class="chip">${ICO('target', 13)} ${h(topic.title)} <button type="button" class="att-x inline" data-act="chat-topic" data-topic="" aria-label="Hapus fokus topik">${ICO('x', 12)}</button></span>` : ''}</div>
             <div class="att-row" id="compAtt">${attChips(pendingAtt, true)}</div>
             <div class="comp-box"><button type="button" class="comp-btn" data-act="chat-plus" aria-label="Lampiran & opsi">${ICO('plus', 20)}</button>
-              <textarea name="q" id="chatInput" rows="1" enterkeyhint="send" placeholder="${AI.ready() ? 'Tanya Edu…' : 'Aktifkan AI dulu (ketuk + lalu Pengaturan AI)'}"></textarea>
+              <textarea name="q" id="chatInput" rows="1" enterkeyhint="send" placeholder="${AI.ready() ? 'Tanya Nala…' : 'Aktifkan AI dulu (ketuk + lalu Pengaturan AI)'}"></textarea>
               <span id="sendSlot">${gen ? `<button type="button" class="send stop" data-act="chat-stop" aria-label="Hentikan">${ICO('stop', 18)}</button>` : `<button type="submit" class="send" aria-label="Kirim">${ICON.send}</button>`}</span></div>
             <input type="file" id="chatFile" multiple hidden accept="image/*,.pdf,.pptx,.docx,.xlsx,.txt,.md,.csv,.json,.html,.htm,.srt,.vtt,.py,.js,.java,.c,.cpp">
-            <div class="tiny muted comp-hint"><span class="kb-hint">Enter kirim · Shift+Enter baris baru · </span>Edu bisa keliru, cek info penting.</div>
+            <div class="tiny muted comp-hint"><span class="kb-hint">Enter kirim · Shift+Enter baris baru · </span>Nala bisa keliru, cek info penting.</div>
           </form>
         </div></div>`,
       after() {
@@ -704,7 +751,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
   /* ---------- kirim & generasi ---------- */
   async function chatSend(text, opts) {
     opts = opts || {};
-    if (gen) { toast('Tunggu Edu selesai menjawab atau tekan tombol stop'); return; }
+    if (gen) { toast('Tunggu Nala selesai menjawab atau tekan tombol stop'); return; }
     if (!aiGuard()) return;
     const { c, v } = opts.c ? opts : chatCtx(); if (!c) return;
     const atts = opts.atts || pendingAtt.filter(a => a.status === 'ready').map(a => { const x = Object.assign({}, a); delete x.status; return x; });
@@ -738,7 +785,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
         onText: (d, full) => { m.content = full; m.statusText = ''; scheduleStreamUpdate(m.id); if (Date.now() - lastSave > 1500) { lastSave = Date.now(); try { Store.save(); } catch (e) { /* kuota */ } } },
       });
       m.status = 'done';
-      if (!m.content.trim()) m.content = sink.length ? 'Selesai.' : '_(Edu tidak memberi jawaban. Coba ulangi.)_';
+      if (!m.content.trim()) m.content = sink.length ? 'Selesai.' : '_(Nala tidak memberi jawaban. Coba ulangi.)_';
     } catch (e) {
       m.content = e.partial != null && e.partial.length >= m.content.length ? e.partial : m.content;
       if (e.kind === 'aborted') m.status = 'stopped';
@@ -750,7 +797,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
       try { Store.save(); } catch (e) { /* kuota */ }
       if (route.name === 'tutor') refreshChat();
       Engine.checkAchievements();
-      if (document.hidden && m.status === 'done') Notify.push({ title: 'Edu sudah menjawab', body: ChatKit.plain(m.content).slice(0, 110), kind: 'ai', link: 'tutor' });
+      if (document.hidden && m.status === 'done') Notify.push({ title: 'Nala sudah menjawab', body: ChatKit.plain(m.content).slice(0, 110), kind: 'ai', link: 'tutor' });
     }
   }
 
@@ -885,7 +932,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
   function bindDrawer() { const ds = $('#drSearch'); if (ds) ds.oninput = () => { drawerQuery = ds.value; refreshDrawer(true); }; }
   ChatKit.onMathReady = () => refreshChat();
 
-  /** Mulai percakapan dari layar lain (mis. "Minta Edu"). */
+  /** Mulai percakapan dari layar lain (mis. "Minta Nala"). */
   function askEdu(c, text) { const v = Convos.current(c); go('tutor', { course: c.id, convo: v.id }); setTimeout(() => chatSend(text), 50); }
 
   /* ================= Quiz ================= */
@@ -913,7 +960,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
  "items":["langkah dalam URUTAN BENAR"] (ordering), "left":["..."],"right":["pasangan yang benar untuk left[i]"] (matching),
  "explanation":"penjelasan mengapa jawaban benar"}]}`;
       const res = await AI.json({
-        system: `Kamu adalah Assessment Engine EduOS. Buat soal evaluasi yang mengukur kompetensi, bukan hafalan semata. Gunakan materi course sebagai sumber utama; jangan mengarang fakta.\n\n${courseContext(c, t.id)}`,
+        system: `Kamu adalah Assessment Engine Kunang. Buat soal evaluasi yang mengukur kompetensi, bukan hafalan semata. Gunakan materi course sebagai sumber utama; jangan mengarang fakta.\n\n${courseContext(c, t.id)}`,
         messages: [{ role: 'user', content: `Buat ${opts.n} soal untuk topik "${t.title}" dengan tingkat kesulitan ${opts.difficulty}. Gunakan hanya jenis: ${opts.types.join(', ')} (pilih jenis yang paling cocok per kompetensi). Bahasa Indonesia. Skema JSON:\n${schema}` }],
       });
       const qs = (res.questions || []).filter(q => q && q.prompt && QTYPES[q.type]).map(q => {
@@ -940,7 +987,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
     if (!quiz) return VIEWS.learn({});
     const c = Store.course(quiz.courseId), t = Store.topic(c, quiz.topicId);
     const title = quiz.mode === 'mandiri' ? 'Evaluasi Mandiri' : 'Latihan Interaktif';
-    if (quiz.loading) return { title, html: `<div class="card empty" style="margin-top:30px"><div class="float" style="display:inline-block">${Art.mascot(110, 'think')}</div><p>Edu sedang menyusun soal untuk <b>${h(t.title)}</b><span class="dots"></span></p></div>` };
+    if (quiz.loading) return { title, html: `<div class="card empty" style="margin-top:30px"><div class="float" style="display:inline-block">${Art.mascot(110, 'think')}</div><p>Nala sedang menyusun soal untuk <b>${h(t.title)}</b><span class="dots"></span></p></div>` };
     if (quiz.error) return { title, html: aiErr(quiz.error) + `<button class="btn block" style="margin-top:10px" data-act="quiz-setup" data-course="${c.id}" data-topic="${t.id}">Coba lagi</button>` };
     if (quiz.result && quiz.view !== 'review') return celebrateView(c, t);
     if (quiz.result || quiz.grading || quiz.gradeError) return reviewView(c, t);
@@ -980,7 +1027,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
           <div class="card reward"><div class="ic t-gold">${ICO('star', 28)}</div><b>+${r.xp} XP</b><span class="tiny muted">pengalaman</span></div>
           <div class="card reward"><div class="ic t-cyan">${ICO('shield', 28)}</div><b>${dM == null ? '—' : (dM >= 0 ? '+' : '') + dM + '%'}</b><span class="tiny muted">${r.mastery ? 'mastery' : 'latihan'}</span></div>
           <div class="card reward"><div class="ic t-violet">${ICO('trophy', 28)}</div><b>+${r.rp} RP</b><span class="tiny muted">rank point</span></div></div>
-        <div class="card" style="margin-top:10px"><div class="row">${Icons.tile('compass', 'cyan', 22)}<div class="grow"><b>${h(ns.label)}</b><div class="muted small">${h(ns.reason)}</div>${r.diagnosis && r.diagnosis.recommendation ? `<div class="small" style="margin-top:4px">Edu: ${h(r.diagnosis.recommendation)}</div>` : ''}</div></div></div>
+        <div class="card" style="margin-top:10px"><div class="row">${Icons.tile('compass', 'cyan', 22)}<div class="grow"><b>${h(ns.label)}</b><div class="muted small">${h(ns.reason)}</div>${r.diagnosis && r.diagnosis.recommendation ? `<div class="small" style="margin-top:4px">Nala: ${h(r.diagnosis.recommendation)}</div>` : ''}</div></div></div>
         <button class="btn block pill" style="margin-top:16px" data-act="quiz-review">Lihat Pembahasan ${ICON.arrow}</button>
         <div class="row" style="margin-top:8px"><button class="btn secondary grow" data-act="quiz-setup" data-course="${c.id}" data-topic="${t.id}">Ulangi</button><button class="btn ghost grow" data-act="go" data-to="learn" data-course="${c.id}">Ke Learning Path</button></div>
         ${ns.action === 'remedial' || ns.action === 'prasyarat' ? `<button class="btn ghost block" style="margin-top:8px" data-act="go" data-to="recovery">${ICO('pulse', 16)} Rencana pemulihan</button>` : ''}`,
@@ -1038,7 +1085,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
         skor_objektif: items[i].score,
       }));
       diagnosis = await AI.json({
-        system: 'Kamu adalah penilai dan diagnostik pembelajaran EduOS. Nilai jawaban terbuka (type "short") dengan rubrik secara adil dan toleran terhadap variasi kata. Untuk soal objektif, skor sudah ditentukan kunci jawaban — jangan ubah. Diagnosis jenis kesalahan: "konsep", "perhitungan", "prosedur", "prasyarat", atau "teknis/ketelitian". Jangan mengarang; dasarkan pada jawaban pelajar.',
+        system: 'Kamu adalah penilai dan diagnostik pembelajaran Kunang. Nilai jawaban terbuka (type "short") dengan rubrik secara adil dan toleran terhadap variasi kata. Untuk soal objektif, skor sudah ditentukan kunci jawaban — jangan ubah. Diagnosis jenis kesalahan: "konsep", "perhitungan", "prosedur", "prasyarat", atau "teknis/ketelitian". Jangan mengarang; dasarkan pada jawaban pelajar.',
         messages: [{ role: 'user', content: `Topik: ${t.title}\nData:\n${JSON.stringify(payload)}\n\nBalas JSON: {"short":[{"no":n,"score":0..1,"feedback":"umpan balik singkat"}],"feedback":[{"no":n,"feedback":"umpan balik singkat untuk soal objektif yang salah"}],"summary":"ringkasan kondisi pemahaman (2 kalimat)","errors":[{"q":n,"type":"konsep|perhitungan|prosedur|prasyarat|teknis/ketelitian","reason":"alasan"}],"recommendation":"saran langkah belajar berikutnya beserta alasannya (1-2 kalimat)"}` }],
       });
       (diagnosis.short || []).forEach(s => { const i = Number(s.no) - 1; if (items[i] && quiz.questions[i].type === 'short') { items[i].score = Math.max(0, Math.min(1, Number(s.score) || 0)); items[i].feedback = s.feedback || ''; } });
@@ -1157,7 +1204,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
         <div class="section-head"><h2>Learning Gap</h2>${gs.length ? '<button class="link" data-act="go" data-to="recovery">Pemulihan ' + ICO('chevR', 14) + '</button>' : ''}</div>
         ${gs.length ? gs.slice(0, 6).map(g => `<div class="card clickable" data-act="go" data-to="topic" data-course="${g.course.id}" data-topic="${g.topic.id}"><div class="row between"><b>${h(g.topic.title)}</b><span class="chip ${g.status.cls}">${g.topic.mastery ?? 0}% / ${Engine.MASTERY.TARGET}%</span></div><div class="muted small">${h(g.course.title)}${g.prereqWeak.length ? ' · prasyarat belum kuat: ' + g.prereqWeak.map(x => h(x.title)).join(', ') : ''}${g.recentErrors.length ? ' · kesalahan dominan: ' + h(modeOf(g.recentErrors)) : ''}</div></div>`).join('') : '<div class="card empty small">Tidak ada learning gap terdeteksi.</div>'}
 
-        <h2>AI Insights</h2><div class="card"><div class="row"><div class="float">${Art.mascot(50)}</div><div class="grow"><p class="small muted" style="margin:0">Edu menganalisis datamu dan memisahkan fakta dari interpretasi.</p></div></div>
+        <h2>AI Insights</h2><div class="card"><div class="row"><div class="float">${Art.mascot(50)}</div><div class="grow"><p class="small muted" style="margin:0">Nala menganalisis datamu dan memisahkan fakta dari interpretasi.</p></div></div>
           <button class="btn small block" style="margin-top:10px" data-act="ai-insight">${ICO('sparkle', 16)} Buat insight</button>
           <div id="insightOut">${lastInsight ? `<div class="ai-out small" style="margin-top:10px">${md(lastInsight.text)}<div class="muted tiny">${fmtTime(lastInsight.at)}</div></div>` : ''}</div></div>`,
     };
@@ -1209,11 +1256,11 @@ ${MODES[v.mode || 'bebas'].ins}`;
           <button class="icon-btn" data-act="go" data-to="editProfile" aria-label="Ubah profil">${ICON.gear}</button></div>
         <div class="grid2" style="margin-top:14px">
           <div class="card row clickable" data-act="go" data-to="quests"><div>${Art.badge(44, rankTier(rk.rank.name))}</div><div><div class="tiny muted">Rank</div><b>${rk.rank.name}</b></div></div>
-          <div class="card row clickable" data-act="go" data-to="quests"><div class="flame ${s.state}">${ICO('flame', 34, 'flame-ic')}</div><div><div class="tiny muted">Streak</div><b class="${s.state === 'dim' ? 'muted' : ''}">${s.count} Hari</b></div></div></div>
+          <div class="card row clickable" data-act="go" data-to="quests"><div class="flame jar">${Art.jar(44, s.state === 'none' ? 'dim' : s.state, s.count)}</div><div><div class="tiny muted">Streak</div><b class="${s.state === 'dim' ? 'muted' : ''}">${s.count} Hari</b></div></div></div>
         <div class="section-head"><h2>Achievement</h2><button class="link" data-act="go" data-to="portfolio">Lihat semua ${ICO('chevR', 14)}</button></div>
-        <div class="badges">${allAch.map(([id, ic, t]) => `<div class="badge-item ${got.has(id) ? '' : 'locked'}"><div class="b">${ICO(ic, 28)}</div>${h(t)}</div>`).join('')}</div>
+        <div class="badges">${allAch.map(([id, ic, t]) => `<div class="badge-item ${got.has(id) ? '' : 'locked'}"><div class="b medal-wrap">${Art.medal(64, ic, ACH_TONE[id], !got.has(id))}${got.has(id) ? '' : `<span class="lock-mini">${ICO('lock', 12)}</span>`}</div>${h(t)}</div>`).join('')}</div>
         <h2>Statistik Singkat</h2>
-        <div class="grid3"><div class="card stat-tile"><div class="ic t-gold">${ICO('sparkle', 22)}</div><span>Total XP</span><b>${g.xp >= 1000 ? (g.xp / 1000).toFixed(1) + 'K' : g.xp}</b></div>
+        <div class="grid3"><div class="card stat-tile"><div class="ic">${Art.orb(30)}</div><span>Total XP</span><b>${g.xp >= 1000 ? (g.xp / 1000).toFixed(1) + 'K' : g.xp}</b></div>
           <div class="card stat-tile"><div class="ic t-blue">${ICO('book', 22)}</div><span>Topik dipelajari</span><b>${studied}</b></div>
           <div class="card stat-tile"><div class="ic t-cyan">${ICO('target', 22)}</div><span>Rata² skor</span><b>${mand.length ? Math.round(mand.reduce((n, a) => n + a.score, 0) / mand.length) + '%' : '–'}</b></div></div>
         <div class="card quote" style="margin-top:12px"><div class="grow" style="font-weight:700">"${quotes[new Date().getDate() % quotes.length]}"</div><div class="float">${Art.mascot(64, 'happy')}</div></div>
@@ -1271,7 +1318,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
           <div class="muted tiny">Tidak dicentang = key hilang saat aplikasi/tab ditutup.</div>
           <div class="row wrap" style="margin-top:16px"><button class="btn">Simpan</button><button type="button" class="btn secondary" data-act="ai-test">Uji koneksi</button>${c.apiKey ? '<button type="button" class="btn ghost" data-act="ai-clear">Hapus key</button>' : ''}</div>
           <div id="aiTestOut" style="margin-top:10px"></div></form>
-        <div class="card menu-item clickable" data-act="go" data-to="aiAccess">${Icons.tile('shield', 'cyan', 20, 'mi')}<div class="grow"><b>Hak akses AI</b><div class="muted tiny">Atur apa yang boleh Edu lakukan: kalender, alarm, pengingat, notifikasi…</div></div>${ICO('chevR', 18, 'muted')}</div>
+        <div class="card menu-item clickable" data-act="go" data-to="aiAccess">${Icons.tile('shield', 'cyan', 20, 'mi')}<div class="grow"><b>Hak akses AI</b><div class="muted tiny">Atur apa yang boleh Nala lakukan: kalender, alarm, pengingat, notifikasi…</div></div>${ICO('chevR', 18, 'muted')}</div>
         <div class="notice" style="margin-top:10px">${ICO('lock', 15)} Prototipe menyimpan key di penyimpanan browser perangkatmu. Jangan pakai di perangkat bersama. Penyimpanan key produksi: TBD.</div>`,
       after() {
         $('#aiProvider').addEventListener('change', e => {
@@ -1295,7 +1342,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
       title: 'Portofolio',
       html: `<div class="row between"><h1>Portofolio</h1><button class="btn small" data-act="new-portfolio">+ Pencapaian</button></div>
         <p class="muted small">Pencapaian non-akademik dicatat terpisah dan tidak memengaruhi mastery. Verifikasi bukti: TBD.</p>
-        <h2>Akademik (otomatis)</h2>${ach.length ? ach.map(a => `<div class="card row"><div class="badge-item" style="width:auto"><div class="b" style="width:52px;height:52px;margin:0">${ICO(Icons.has(a.ic) ? a.ic : 'medal', 24)}</div></div><div class="grow"><b>${h(a.title)}</b><div class="muted small">${h(a.desc)} · ${fmtDate(a.at)}</div></div></div>`).join('') : '<div class="card empty small">Belum ada.</div>'}
+        <h2>Akademik (otomatis)</h2>${ach.length ? ach.map(a => `<div class="card row">${Art.medal(56, Icons.has(a.ic) ? a.ic : 'medal', ACH_TONE[a.id])}<div class="grow"><b>${h(a.title)}</b><div class="muted small">${h(a.desc)} · ${fmtDate(a.at)}</div></div></div>`).join('') : '<div class="card empty small">Belum ada.</div>'}
         <h2>Non-akademik & karya</h2>${pf.length ? pf.map(x => `<div class="card"><div class="row between"><b>${h(x.title)}</b><span class="chip">${h(x.category)}</span></div><div class="muted small">${h(x.date || '')}${x.level ? ' · ' + h(x.level) : ''}</div><p class="small">${h(x.desc)}</p>${x.evidence ? `<a class="small" href="${h(x.evidence)}" target="_blank" rel="noopener">Bukti</a>` : ''}<div><button class="btn small ghost" data-act="del-portfolio" data-id="${x.id}" style="margin-top:6px">Hapus</button></div></div>`).join('') : '<div class="card empty small">Tambahkan kompetisi, olimpiade, ekstrakurikuler, proyek, atau karya.</div>'}`,
     };
   };
@@ -1321,21 +1368,21 @@ ${MODES[v.mode || 'bebas'].ins}`;
       title: 'Kalender & Alarm',
       html: `<div class="card"><div class="cal-head"><button class="icon-btn" data-act="cal-nav" data-dir="-1" aria-label="Bulan sebelumnya">${ICO('chevL', 18)}</button><b>${MONTHS[mo]} ${y}</b><button class="icon-btn" data-act="cal-nav" data-dir="1" aria-label="Bulan berikutnya">${ICO('chevR', 18)}</button></div>
           <div class="cal-grid ${p.anim ? 'cal-anim-' + p.anim : ''}" id="calGrid">${['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'].map(x => `<div class="cal-dow">${x}</div>`).join('')}${cells.join('')}</div>
-          <div class="row wrap tiny muted" style="margin-top:8px;gap:4px 12px"><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange)"></i> belajar</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold)"></i> jadwal</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cyan)"></i> dibuat Edu</span><span>· geser untuk ganti bulan</span></div></div>
+          <div class="row wrap tiny muted" style="margin-top:8px;gap:4px 12px"><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--orange)"></i> belajar</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold)"></i> jadwal</span><span><i style="display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--cyan)"></i> dibuat Nala</span><span>· geser untuk ganti bulan</span></div></div>
         <div class="section-head"><h2>${selDate.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long' })}</h2><button class="link" data-act="cal-add" data-d="${sel}">+ Jadwal</button></div>
-        ${agenda.length ? agenda.map(e => `<div class="card agenda-item"><div class="time">${e.time || '—'}</div><div class="grow"><b class="small">${h(e.title)}</b><div class="muted tiny">${{ event: 'Jadwal', alarm: 'Alarm berulang', schedule: 'Jadwal course', deadline: 'Tenggat', reminder: 'Pengingat' }[e.kind]}${e.duration ? ' · ' + e.duration + ' mnt' : ''}${e.by === 'ai' ? ' · <span class="by-ai">oleh Edu</span>' : ''}</div></div>
+        ${agenda.length ? agenda.map(e => `<div class="card agenda-item"><div class="time">${e.time || '—'}</div><div class="grow"><b class="small">${h(e.title)}</b><div class="muted tiny">${{ event: 'Jadwal', alarm: 'Alarm berulang', schedule: 'Jadwal course', deadline: 'Tenggat', reminder: 'Pengingat' }[e.kind]}${e.duration ? ' · ' + e.duration + ' mnt' : ''}${e.by === 'ai' ? ' · <span class="by-ai">oleh Nala</span>' : ''}</div></div>
             ${e.kind === 'event' ? `<a class="btn small ghost" href="${h(Notify.googleCalUrl(e))}" target="_blank" rel="noopener" title="Tambah ke Google Calendar">G+</a><button class="btn small ghost" data-act="del-event" data-id="${e.id}" aria-label="Hapus">${ICO('x', 16)}</button>` : e.kind === 'reminder' ? `<button class="btn small ghost" data-act="del-reminder" data-id="${e.id}" aria-label="Hapus">${ICO('x', 16)}</button>` : ''}</div>`).join('')
-          : `<div class="card empty small">Tidak ada jadwal. <a href="#" data-act="cal-add" data-d="${sel}">Tambah</a> atau minta Edu mengaturnya.</div>`}
+          : `<div class="card empty small">Tidak ada jadwal. <a href="#" data-act="cal-add" data-d="${sel}">Tambah</a> atau minta Nala mengaturnya.</div>`}
         <div class="grid3" style="margin-top:10px"><button class="btn small" data-act="cal-add" data-d="${sel}">${ICO('calendar', 16)} Jadwal</button><button class="btn small secondary" data-act="alarm-add">${ICO('alarm', 16)} Alarm</button><button class="btn small secondary" data-act="rem-add">${ICO('bell', 16)} Ingatkan</button></div>
-        <button class="btn ghost block" style="margin-top:8px" data-act="ask-edu" data-q="Tolong atur jadwal belajarku minggu ini berdasarkan topik yang paling perlu diperkuat, lalu pasang pengingatnya.">${ICO('sparkle', 16)} Minta Edu mengatur jadwal</button>
+        <button class="btn ghost block" style="margin-top:8px" data-act="ask-edu" data-q="Tolong atur jadwal belajarku minggu ini berdasarkan topik yang paling perlu diperkuat, lalu pasang pengingatnya.">${ICO('sparkle', 16)} Minta Nala mengatur jadwal</button>
 
         <h2>Alarm belajar</h2>
-        ${alarms.length ? alarms.map(a => `<div class="card row">${Icons.tile('alarm', 'orange', 22)}<div class="grow"><b style="font-size:20px">${a.time}</b> <span class="small">${h(a.label)}</span><div class="muted tiny">${a.days.length ? a.days.join(', ') : 'Setiap hari'}${a.by === 'ai' ? ' · <span class="by-ai">oleh Edu</span>' : ''}</div></div>
+        ${alarms.length ? alarms.map(a => `<div class="card row">${Icons.tile('alarm', 'orange', 22)}<div class="grow"><b style="font-size:20px">${a.time}</b> <span class="small">${h(a.label)}</span><div class="muted tiny">${a.days.length ? a.days.join(', ') : 'Setiap hari'}${a.by === 'ai' ? ' · <span class="by-ai">oleh Nala</span>' : ''}</div></div>
             <button class="toggle ${a.enabled ? 'on' : ''}" data-act="alarm-toggle" data-id="${a.id}" aria-label="Aktifkan alarm"></button><button class="btn small ghost" data-act="del-alarm" data-id="${a.id}" aria-label="Hapus">${ICO('x', 16)}</button></div>`).join('')
-          : '<div class="card empty small">Belum ada alarm. Pasang alarm agar Edu mengingatkanmu belajar.</div>'}
+          : '<div class="card empty small">Belum ada alarm. Pasang alarm agar Nala mengingatkanmu belajar.</div>'}
 
         <div class="card" style="margin-top:12px"><div class="row" style="align-items:flex-start">${Icons.tile('phone', 'cyan', 22)}<div class="grow"><b>Alarm saat aplikasi ditutup</b>
-          <p class="muted small" style="margin:4px 0 8px">Alarm & notifikasi EduOS berbunyi saat aplikasi terbuka atau berjalan di latar. Agar tetap berbunyi saat HP terkunci/aplikasi ditutup, masukkan jadwal ke kalender HP — kalender HP punya alarm sendiri.</p>
+          <p class="muted small" style="margin:4px 0 8px">Alarm & notifikasi Kunang berbunyi saat aplikasi terbuka atau berjalan di latar. Agar tetap berbunyi saat HP terkunci/aplikasi ditutup, masukkan jadwal ke kalender HP — kalender HP punya alarm sendiri.</p>
           <button class="btn small" data-act="export-ics">Ekspor ke kalender HP (.ics)</button></div></div></div>`,
       after() {
         const grid = $('#calGrid'); if (!grid) return;
@@ -1387,7 +1434,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
     const group = (title, items) => items.length ? `<h2>${title}</h2>` + items.map(n => `<div class="card notif-item swipe-del ${n.read ? '' : 'unread'} clickable" data-act="notif-open" data-id="${n.id}"><div class="notif-ic">${n.kind === 'ai' ? Art.mascot(30, 'talk') : kindTile(n.kind)}</div><div class="grow"><b class="small">${h(noEmoji(n.title))}</b><div class="small muted">${h(noEmoji(n.body))}</div><div class="tiny muted">${fmtTime(n.at)}</div></div></div>`).join('') : '';
     return {
       title: 'Notifikasi',
-      html: `${perm !== 'granted' ? `<div class="card hero row"><div>${Art.mascot(60, 'wave')}</div><div class="grow"><b>Izinkan notifikasi</b><div class="small muted">${perm === 'denied' ? (Native.isNative ? 'Notifikasi diblokir. Buka Pengaturan HP → Aplikasi → EduOS → Notifikasi, lalu aktifkan. Aktifkan juga "Alarm & pengingat".' : 'Notifikasi diblokir. Buka pengaturan situs/aplikasi di Chrome untuk mengizinkannya.') : perm === 'unsupported' ? 'Browser ini tidak mendukung notifikasi sistem. Notifikasi tetap muncul di dalam aplikasi.' : 'Agar Edu bisa mengingatkanmu walau aplikasi di latar.'}</div>${perm === 'default' || (Native.isNative && perm === 'denied') ? '<button class="btn small" style="margin-top:8px" data-act="notif-perm">Izinkan</button>' : ''}${Native.problem ? `<div class="msg-err">${h(Native.problem)}</div>` : ''}</div></div>` : ''}
+      html: `${perm !== 'granted' ? `<div class="card hero row"><div>${Art.mascot(60, 'wave')}</div><div class="grow"><b>Izinkan notifikasi</b><div class="small muted">${perm === 'denied' ? (Native.isNative ? 'Notifikasi diblokir. Buka Pengaturan HP → Aplikasi → Kunang → Notifikasi, lalu aktifkan. Aktifkan juga "Alarm & pengingat".' : 'Notifikasi diblokir. Buka pengaturan situs/aplikasi di Chrome untuk mengizinkannya.') : perm === 'unsupported' ? 'Browser ini tidak mendukung notifikasi sistem. Notifikasi tetap muncul di dalam aplikasi.' : 'Agar Nala bisa mengingatkanmu walau aplikasi di latar.'}</div>${perm === 'default' || (Native.isNative && perm === 'denied') ? '<button class="btn small" style="margin-top:8px" data-act="notif-perm">Izinkan</button>' : ''}${Native.problem ? `<div class="msg-err">${h(Native.problem)}</div>` : ''}</div></div>` : ''}
         <div class="row between" style="margin-top:10px"><span class="muted small">${list.length} notifikasi · geser kiri untuk menghapus</span><div class="row" style="gap:6px"><button class="btn small ghost" data-act="go" data-to="aiAccess">Atur</button>${list.length ? '<button class="btn small ghost" data-act="notif-clear">Hapus semua</button>' : ''}</div></div>
         ${list.length ? group('Hari ini', list.filter(n => Notify.dayKey(n.at) === todayK)) + group('Sebelumnya', list.filter(n => Notify.dayKey(n.at) !== todayK))
           : `<div class="card empty" style="margin-top:12px"><div class="float" style="display:inline-block">${Art.mascot(90, 'sleep')}</div><p>Belum ada notifikasi.</p></div>`}`,
@@ -1412,17 +1459,17 @@ ${MODES[v.mode || 'bebas'].ins}`;
   VIEWS.aiAccess = () => {
     Notify.ensure();
     const P = EduTools.perms(), ns = D().settings.notif, acts = (D().aiActions || []).slice(0, 15);
-    const toggles = [['system', 'Notifikasi sistem', 'Tampil di panel notifikasi HP saat aplikasi di latar'], ['streak', 'Pengingat streak', 'Malam hari bila belum belajar'], ['schedule', 'Pengingat jadwal course', 'Sore hari pada hari jadwal'], ['aiDaily', 'Pesan harian dari Edu', 'AI menulis 1 notifikasi personal per hari (memakai sedikit kuota API-mu)'], ['sound', 'Bunyi alarm', 'Nada & getar saat alarm berbunyi']];
+    const toggles = [['system', 'Notifikasi sistem', 'Tampil di panel notifikasi HP saat aplikasi di latar'], ['streak', 'Pengingat streak', 'Malam hari bila belum belajar'], ['schedule', 'Pengingat jadwal course', 'Sore hari pada hari jadwal'], ['aiDaily', 'Pesan harian dari Nala', 'AI menulis 1 notifikasi personal per hari (memakai sedikit kuota API-mu)'], ['sound', 'Bunyi alarm', 'Nada & getar saat alarm berbunyi']];
     return {
       title: 'Hak Akses AI',
-      html: `<div class="card hero row"><div>${Art.mascot(64, 'happy')}</div><div class="grow"><b>Apa yang boleh Edu lakukan?</b><div class="small muted">Atur per kategori. Menghapus selalu minta konfirmasi, dan setiap tindakan bisa dibatalkan.</div></div></div>
+      html: `<div class="card hero row"><div>${Art.mascot(64, 'happy')}</div><div class="grow"><b>Apa yang boleh Nala lakukan?</b><div class="small muted">Atur per kategori. Menghapus selalu minta konfirmasi, dan setiap tindakan bisa dibatalkan.</div></div></div>
         <div class="card">${Object.entries(EduTools.PERMS).map(([k, v]) => `<div class="perm-row perm">${Icons.tile(v.ic, v.tone || 'violet', 20)}<div class="grow"><b class="small">${v.label}</b><div class="muted tiny">${v.desc}</div></div>
           <div class="seg">${['auto', 'ask', 'off'].map(m => `<button class="${P[k] === m ? 'on' : ''}" data-act="perm-set" data-k="${k}" data-m="${m}">${EduTools.MODE_LABEL[m]}</button>`).join('')}</div></div>`).join('')}</div>
         <h2>Notifikasi</h2>
         <div class="card">${toggles.map(([k, l, d]) => `<div class="perm-row"><div class="grow"><b class="small">${l}</b><div class="muted tiny">${d}</div></div><button class="toggle ${ns[k] ? 'on' : ''}" data-act="notif-toggle" data-k="${k}" aria-label="${l}"></button></div>`).join('')}
           <div class="row wrap" style="margin-top:10px"><span class="muted tiny grow">Izin sistem: <b>${{ granted: 'diizinkan', denied: 'diblokir', default: 'belum diminta', unsupported: 'tidak didukung' }[Notify.permission()]}</b></span>${Notify.permission() === 'default' ? '<button class="btn small" data-act="notif-perm">Izinkan</button>' : ''}<button class="btn small secondary" data-act="notif-test">Tes notifikasi</button></div></div>
-        <h2>Riwayat tindakan Edu</h2>
-        ${acts.length ? `<div class="card">${acts.map(a => `<div class="perm-row"><div class="grow"><div class="small ${a.undone ? 'muted' : ''}" style="${a.undone ? 'text-decoration:line-through' : ''}">${h(a.summary)}</div><div class="muted tiny">${fmtTime(a.at)}</div></div>${a.undo && !a.undone ? `<button class="btn small ghost" data-act="ai-undo" data-id="${a.id}">Batalkan</button>` : ''}</div>`).join('')}</div>` : '<div class="card empty small">Edu belum melakukan tindakan apa pun.</div>'}`,
+        <h2>Riwayat tindakan Nala</h2>
+        ${acts.length ? `<div class="card">${acts.map(a => `<div class="perm-row"><div class="grow"><div class="small ${a.undone ? 'muted' : ''}" style="${a.undone ? 'text-decoration:line-through' : ''}">${h(a.summary)}</div><div class="muted tiny">${fmtTime(a.at)}</div></div>${a.undo && !a.undone ? `<button class="btn small ghost" data-act="ai-undo" data-id="${a.id}">Batalkan</button>` : ''}</div>`).join('')}</div>` : '<div class="card empty small">Nala belum melakukan tindakan apa pun.</div>'}`,
     };
   };
 
@@ -1499,27 +1546,27 @@ ${MODES[v.mode || 'bebas'].ins}`;
     }
   }
 
-  /** Pesan harian personal dari Edu (sekali per hari, bisa dimatikan). */
+  /** Pesan harian personal dari Nala (sekali per hari, bisa dimatikan). */
   async function aiDailyNudge() {
     Notify.ensure();
     const st = D().settings, today = Notify.dayKey(Date.now());
     if (!AI.ready() || !st.notif.aiDaily || st.flags.aiNudge === today || new Date().getHours() < 6 || !D().profile.name) return;
     st.flags.aiNudge = today; Store.save();
     try {
-      const r = await AI.json({ system: 'Kamu Edu, maskot AI Tutor EduOS yang ramah. Tulis SATU notifikasi singkat berbahasa Indonesia yang personal berdasarkan data: bisa ajakan belajar, apresiasi progres, atau saran topik. Jujur, tanpa angka yang tidak ada di data, tanpa nada menekan. Bila pengguna dalam mode istirahat, beri semangat pulih saja.', messages: [{ role: 'user', content: JSON.stringify(EduTools.state()) + '\n\nJSON: {"title":"maks 40 karakter","body":"maks 120 karakter"}' }], maxTokens: 2000 });
+      const r = await AI.json({ system: 'Kamu Nala, maskot AI Tutor Kunang yang ramah. Tulis SATU notifikasi singkat berbahasa Indonesia yang personal berdasarkan data: bisa ajakan belajar, apresiasi progres, atau saran topik. Jujur, tanpa angka yang tidak ada di data, tanpa nada menekan. Bila pengguna dalam mode istirahat, beri semangat pulih saja.', messages: [{ role: 'user', content: JSON.stringify(EduTools.state()) + '\n\nJSON: {"title":"maks 40 karakter","body":"maks 120 karakter"}' }], maxTokens: 2000 });
       if (r && r.title) Notify.push({ title: r.title, body: r.body || '', kind: 'ai', link: 'tutor' });
     } catch (e) { /* diam: coba lagi besok */ }
   }
   /* ================= PWA install (Android) ================= */
   let deferredInstall = null;
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; renderInstall(); });
-  window.addEventListener('appinstalled', () => { deferredInstall = null; toast('EduOS terpasang di perangkatmu'); renderInstall(); });
+  window.addEventListener('appinstalled', () => { deferredInstall = null; toast('Kunang terpasang di perangkatmu'); renderInstall(); });
   function renderInstall() {
     const slot = $('#installSlot'); if (!slot) return;
     const standalone = Native.isNative || matchMedia('(display-mode: standalone)').matches;
     if (standalone) { slot.innerHTML = ''; return; }
     slot.innerHTML = deferredInstall
-      ? `<div class="card install-banner" style="margin-top:10px">${Icons.tile('phone', 'cyan', 22)}<div class="grow"><b>Pasang EduOS di HP</b><div class="muted tiny">Buka seperti aplikasi, tanpa Play Store.</div></div><button class="btn small" data-act="install">Pasang</button></div>`
+      ? `<div class="card install-banner" style="margin-top:10px">${Icons.tile('phone', 'cyan', 22)}<div class="grow"><b>Pasang Kunang di HP</b><div class="muted tiny">Buka seperti aplikasi, tanpa Play Store.</div></div><button class="btn small" data-act="install">Pasang</button></div>`
       : route.name === 'profile' ? `<div class="card menu-item" style="margin-top:10px">${Icons.tile('phone', 'cyan', 20, 'mi')}<div class="grow"><b>Pasang di Android</b><div class="muted tiny">Buka di Chrome → menu ⋮ → "Instal aplikasi" / "Tambahkan ke layar utama".</div></div></div>` : '';
   }
 
@@ -1576,13 +1623,13 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'edu-tip': { tipIdx++; const box = el.closest('.edu-tip'); if (box) { const t = eduTips()[tipIdx % eduTips().length]; el.innerHTML = Art.mascot(64, t.pose); const sp = box.querySelector('.speech'); sp.textContent = t.text; sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = ''; } break; }
       case 'tutor-suggest': chatSend(ds.q); break;
       case 'ask-edu': { const cc = Store.course(D().game.lastCourse) || D().courses[0]; if (!cc) { toast('Buat course dulu'); break; } if (!aiGuard()) break; askEdu(cc, ds.q); break; }
-      case 'ai-undo': if (EduTools.undo(ds.id)) { toast('Tindakan Edu dibatalkan'); render(); } break;
+      case 'ai-undo': if (EduTools.undo(ds.id)) { toast('Tindakan Nala dibatalkan'); render(); } break;
       case 'cal-day': go('calendar', Object.assign({}, route.p, { d: ds.d, anim: null }), { replace: true, dir: 'soft' }); break;
       case 'cal-nav': calNav(Number(ds.dir)); break;
       case 'cal-add': eventForm(ds.d); break;
       case 'alarm-add': alarmForm(); break;
       case 'rem-add': reminderForm(); break;
-      case 'del-event': if (await askConfirm('Hapus jadwal ini?', 'Jadwal akan dihapus dari kalender EduOS.', 'Hapus', 'Batal')) { Notify.removeEvent(ds.id); render(); } break;
+      case 'del-event': if (await askConfirm('Hapus jadwal ini?', 'Jadwal akan dihapus dari kalender Kunang.', 'Hapus', 'Batal')) { Notify.removeEvent(ds.id); render(); } break;
       case 'del-reminder': Notify.removeReminder(ds.id); render(); break;
       case 'del-alarm': if (await askConfirm('Hapus alarm ini?', 'Alarm tidak akan berbunyi lagi.', 'Hapus', 'Batal')) { Notify.removeAlarm(ds.id); render(); } break;
       case 'alarm-toggle': { const al = D().alarms.find(x => x.id === ds.id); al.enabled = !al.enabled; Store.save(); Notify.syncSW(); el.classList.toggle('on', al.enabled); break; }
@@ -1599,26 +1646,26 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'notif-clear': if (await askConfirm('Hapus semua notifikasi?', 'Riwayat notifikasi akan dikosongkan.', 'Hapus', 'Batal')) { D().notifications = []; Store.save(); render(); } break;
       case 'notif-perm': { const r = await Notify.requestPermission(); toast(r === 'granted' ? 'Notifikasi diizinkan' : r === 'denied' ? 'Notifikasi diblokir browser' : 'Notifikasi tidak didukung'); render(); break; }
       case 'notif-test': if (Native.isNative) { try { await Native.test(); toast('Tutup aplikasi sekarang. Notifikasi uji muncul 5 detik lagi.', 5000); } catch (err) { toast(err.message, 5000); } break; }
-        Notify.push({ title: 'Halo dari Edu!', body: 'Notifikasi berfungsi. Aku akan mengingatkanmu sesuai jadwal.', kind: 'ai' }); break;
+        Notify.push({ title: 'Halo dari Nala!', body: 'Notifikasi berfungsi. Aku akan mengingatkanmu sesuai jadwal.', kind: 'ai' }); break;
       case 'perm-set': EduTools.perms()[ds.k] = ds.m; Store.save(); render(); break;
       case 'notif-toggle': { Notify.ensure(); const ns = D().settings.notif; ns[ds.k] = !ns[ds.k]; Store.save(); el.classList.toggle('on', ns[ds.k]); break; }
       case 'open-material': { const m = c.materials.find(x => x.id === ds.id); modal(`<h3 class="sheet-top">${h(m.title)}</h3>${m.summary ? `<div class="card small" style="margin-bottom:10px"><b>Ringkasan AI</b><div>${md(m.summary)}</div></div>` : ''}<div class="small" style="white-space:pre-wrap;max-height:55vh;overflow:auto">${h(m.content || '')}</div><button class="btn secondary block" style="margin-top:14px" data-act="close-modal">Tutup</button>`); break; }
       case 'del-material': if (confirm('Hapus materi ini?')) { c.materials = c.materials.filter(x => x.id !== ds.id); Store.save(); render(); } break;
       case 'ai-topics': {
         if (!aiGuard()) break;
-        toast('Edu menyusun saran topik…', 8000);
+        toast('Nala menyusun saran topik…', 8000);
         try {
           const res = await AI.json({ system: 'Kamu perancang kurikulum belajar mandiri. Susun topik/kompetensi berurutan dengan prasyarat.\n' + learnerProfile(), messages: [{ role: 'user', content: courseContext(c) + `\n\nSarankan 5-8 topik berikutnya yang belum ada. JSON: {"topics":[{"title":"...","prereq":["judul topik lain dalam daftar ini atau yang sudah ada"],"why":"alasan singkat"}]}` }] });
           const sug = (res.topics || []).filter(x => x.title);
           modal._sug = sug;
-          modal(`<h3 class="h-ic">${ICO('sparkle', 20)} Saran topik dari Edu</h3><p class="muted small">Pilih yang ingin ditambahkan. Kamu tetap memegang kendali.</p><form data-form="ai-topics" data-course="${c.id}">${sug.map((x, i) => `<label class="opt"><input type="checkbox" name="pick" value="${i}" checked><span><b>${h(x.title)}</b><br><span class="muted tiny">${h(x.why || '')}${(x.prereq || []).length ? ' · prasyarat: ' + h(x.prereq.join(', ')) : ''}</span></span></label>`).join('')}
+          modal(`<h3 class="h-ic">${ICO('sparkle', 20)} Saran topik dari Nala</h3><p class="muted small">Pilih yang ingin ditambahkan. Kamu tetap memegang kendali.</p><form data-form="ai-topics" data-course="${c.id}">${sug.map((x, i) => `<label class="opt"><input type="checkbox" name="pick" value="${i}" checked><span><b>${h(x.title)}</b><br><span class="muted tiny">${h(x.why || '')}${(x.prereq || []).length ? ' · prasyarat: ' + h(x.prereq.join(', ')) : ''}</span></span></label>`).join('')}
             <div class="row" style="margin-top:14px"><button class="btn grow">Tambahkan</button><button type="button" class="btn secondary" data-act="close-modal">Batal</button></div></form>`);
         } catch (err) { toast(err.message, 4500); }
         break;
       }
       case 'ai-explain': {
         if (!aiGuard()) break;
-        const out = $('#explainOut'); out.innerHTML = `<div class="card typing" style="margin-top:10px">Edu menyiapkan penjelasan<span class="dots"></span></div>`;
+        const out = $('#explainOut'); out.innerHTML = `<div class="card typing" style="margin-top:10px">Nala menyiapkan penjelasan<span class="dots"></span></div>`;
         try {
           const ans = await AI.chat({ system: TUTOR_RULES + '\n\n' + learnerProfile() + '\n\n' + courseContext(c, t.id), messages: [{ role: 'user', content: `Jelaskan topik "${t.title}" untuk saya. Mastery saya saat ini: ${t.mastery == null ? 'belum diukur' : t.mastery + '%'}. Sesuaikan kedalaman dengan itu, beri 1 contoh, lalu akhiri dengan 1 pertanyaan cek pemahaman (tanpa jawabannya).` }] });
           { const cv = Convos.current(c); cv.messages.push({ id: Store.uid(), role: 'user', content: 'Jelaskan topik "' + t.title + '"', at: Store.now() }, { id: Store.uid(), role: 'assistant', content: ans, at: Store.now(), status: 'done', ui: {} }); Convos.autoTitle(cv); Convos.touch(cv); Store.save(); }
@@ -1651,7 +1698,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
         if (!aiGuard()) break;
         const out = $('#insightOut'); out.innerHTML = '<div class="typing" style="margin-top:8px">Menganalisis data<span class="dots"></span></div>';
         try {
-          const text = await AI.chat({ system: 'Kamu Edu, analis pembelajaran EduOS. Gunakan HANYA data yang diberikan; jangan membuat angka baru. Tulis 3 bagian berjudul: **Fakta** (dari data), **Interpretasi** (dugaanmu, sebutkan tingkat keyakinan), **Rekomendasi** (maks 3, masing-masing dengan alasan berbasis data). Ringkas untuk layar ponsel.', messages: [{ role: 'user', content: analyticsSnapshot() }] });
+          const text = await AI.chat({ system: 'Kamu Nala, analis pembelajaran Kunang. Gunakan HANYA data yang diberikan; jangan membuat angka baru. Tulis 3 bagian berjudul: **Fakta** (dari data), **Interpretasi** (dugaanmu, sebutkan tingkat keyakinan), **Rekomendasi** (maks 3, masing-masing dengan alasan berbasis data). Ringkas untuk layar ponsel.', messages: [{ role: 'user', content: analyticsSnapshot() }] });
           D().insights.push({ at: Store.now(), text }); D().insights = D().insights.slice(-10); Store.save();
           if (route.name === 'progress') $('#insightOut').innerHTML = `<div class="ai-out small" style="margin-top:10px">${md(text)}</div>`;
         } catch (err) { if (route.name === 'progress') $('#insightOut').innerHTML = aiErr(err); }
@@ -1663,7 +1710,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
         try {
           const gs = Engine.gaps().map(g => ({ course: g.course.title, topik: g.topic.title, mastery: g.topic.mastery, prasyarat_lemah: g.prereqWeak.map(x => x.title), kesalahan: g.recentErrors }));
           const plan = await AI.json({
-            system: 'Kamu perencana Learning Recovery EduOS. Susun Catch-Up Plan realistis: jangan kerjakan semuanya sekaligus, prioritaskan prasyarat dan materi penting, hormati waktu belajar harian pelajar, sisipkan hari istirahat, tanpa nada menghukum. Setiap langkah punya alasan.',
+            system: 'Kamu perencana Learning Recovery Kunang. Susun Catch-Up Plan realistis: jangan kerjakan semuanya sekaligus, prioritaskan prasyarat dan materi penting, hormati waktu belajar harian pelajar, sisipkan hari istirahat, tanpa nada menghukum. Setiap langkah punya alasan.',
             messages: [{ role: 'user', content: `Waktu belajar: ${D().profile.studyTime} menit/hari.\nLearning gap: ${JSON.stringify(gs)}\nData lengkap: ${analyticsSnapshot()}\n\nJSON: {"title":"judul rencana","rationale":"alasan prioritas (1-2 kalimat)","steps":[{"day":"Hari 1","task":"aktivitas konkret","minutes":20,"why":"alasan singkat"}]} (maks 10 langkah)` }],
           });
           D().recovery.push({ id: Store.uid(), at: Store.now(), title: plan.title || 'Catch-Up Plan', rationale: plan.rationale || '', steps: (plan.steps || []).map(s => ({ day: s.day, task: s.task, minutes: s.minutes, why: s.why, done: false })) });
@@ -1801,7 +1848,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
   document.body.insertAdjacentHTML('afterbegin', Art.sky());
   FX.parallax(document.querySelector('.sky-layer'));
   EduTools.bind({
-    confirm: (name, input) => askConfirm('Izinkan Edu ' + EduTools.describe(name, input) + '?', 'Edu meminta izin sesuai pengaturan Hak Akses AI. Kamu bisa membatalkannya nanti.', 'Izinkan', 'Tolak'),
+    confirm: (name, input) => askConfirm('Izinkan Nala ' + EduTools.describe(name, input) + '?', 'Nala meminta izin sesuai pengaturan Hak Akses AI. Kamu bisa membatalkannya nanti.', 'Izinkan', 'Tolak'),
     nav: (screen, p) => setTimeout(() => go(screen, p), 500),
     after: () => {},
   });

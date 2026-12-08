@@ -1,4 +1,4 @@
-/* EduOS ChatKit — renderer pesan AI:
+/* Kunang ChatKit — renderer pesan AI:
    Markdown (judul, daftar bertingkat, tabel, kutipan, tautan, gambar), blok kode ber-highlight,
    LaTeX (KaTeX, dimuat saat dibutuhkan), dan komponen interaktif yang ditulis AI sebagai blok:
    ```edu-actions```, ```edu-quiz```, ```edu-card```, ```edu-chart```, ```edu-flow```, ```edu-steps```.
@@ -324,7 +324,7 @@
   }
 
   /* ---------------- Jalankan kode di sandbox ---------------- */
-  // iframe sandbox tanpa allow-same-origin → origin opaque: tidak bisa membaca data/API key EduOS.
+  // iframe sandbox tanpa allow-same-origin → origin opaque: tidak bisa membaca data/API key Kunang.
   // CSP connect-src 'none' → kode tidak bisa mengirim data ke internet.
   function runCode(code, lang, onDone) {
     const id = 'r' + Math.random().toString(36).slice(2);

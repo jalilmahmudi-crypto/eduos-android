@@ -38,8 +38,8 @@ if (existsSync(stylesPath)) {
   st = st.replace(/(<style name="AppTheme[^"]*"[^>]*>)([\s\S]*?)(<\/style>)/g, (m, open, body, close) => {
     let b = body;
     if (!b.includes('windowOptOutEdgeToEdgeEnforcement')) b += '    <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>\n    ';
-    if (!b.includes('android:statusBarColor')) b += '<item name="android:statusBarColor">#0B0A24</item>\n    ';
-    if (!b.includes('android:navigationBarColor')) b += '<item name="android:navigationBarColor">#0E0C2C</item>\n    ';
+    if (!b.includes('android:statusBarColor')) b += '<item name="android:statusBarColor">#0B0E2C</item>\n    ';
+    if (!b.includes('android:navigationBarColor')) b += '<item name="android:navigationBarColor">#0D1134</item>\n    ';
     return open + b + close;
   });
   writeFileSync(stylesPath, st);
@@ -70,7 +70,7 @@ const setColor = (name, val) => {
   const re = new RegExp(`<color name="${name}">[^<]*</color>`);
   cx = re.test(cx) ? cx.replace(re, `<color name="${name}">${val}</color>`) : cx.replace('</resources>', `    <color name="${name}">${val}</color>\n</resources>`);
 };
-setColor('colorPrimary', '#7B5CFF'); setColor('colorPrimaryDark', '#0B0A24'); setColor('colorAccent', '#38E1FF');
+setColor('colorPrimary', '#FFC83D'); setColor('colorPrimaryDark', '#0B0E2C'); setColor('colorAccent', '#D8FF6A');
 writeFileSync(colors, cx);
 
 console.log('android/ sudah disesuaikan: izin notifikasi & alarm, ikon, tema.');

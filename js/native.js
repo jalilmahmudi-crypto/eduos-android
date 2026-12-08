@@ -1,8 +1,8 @@
-/* EduOS — Jembatan aplikasi Android (Capacitor).
+/* Kunang — Jembatan aplikasi Android (Capacitor).
    Di browser biasa file ini tidak melakukan apa-apa (Native.isNative = false).
    Di APK:
    - Alarm, pengingat, dan jadwal dipasang sebagai notifikasi sistem Android, jadi tetap berbunyi saat aplikasi ditutup.
-   - Notifikasi dari Edu muncul di bilah notifikasi saat aplikasi di latar.
+   - Notifikasi dari Nala muncul di bilah notifikasi saat aplikasi di latar.
    - Tombol kembali Android menutup sheet / kembali ke layar sebelumnya.
    - Ekspor file (.json, .ics) lewat menu Bagikan Android.
    - Impor website tanpa batasan CORS (permintaan HTTP native). */
@@ -57,15 +57,15 @@
   /* ---------- Kanal ---------- */
   async function channels() {
     try {
-      await LN.createChannel({ id: 'alarm', name: 'Alarm belajar', description: 'Alarm sesi belajar', importance: 5, visibility: 1, vibration: true, lights: true, lightColor: '#7B5CFF' });
-      await LN.createChannel({ id: 'info', name: 'Pengingat & Edu', description: 'Pengingat, jadwal, dan pesan dari Edu', importance: 4, visibility: 1, vibration: true });
+      await LN.createChannel({ id: 'alarm', name: 'Alarm belajar', description: 'Alarm sesi belajar', importance: 5, visibility: 1, vibration: true, lights: true, lightColor: '#D8FF6A' });
+      await LN.createChannel({ id: 'info', name: 'Pengingat & Nala', description: 'Pengingat, jadwal, dan pesan dari Nala', importance: 4, visibility: 1, vibration: true });
     } catch (e) { /* abaikan */ }
   }
 
   /* ---------- Sinkron jadwal ke notifikasi sistem ---------- */
   function plan() {
     const d = D(), now = Date.now(), out = [];
-    const base = { smallIcon: 'ic_stat_eduos', iconColor: '#7B5CFF' };
+    const base = { smallIcon: 'ic_stat_eduos', iconColor: '#FFC83D' };
     (d.alarms || []).forEach(a => {
       if (!a.enabled) return;
       const [hh, mm] = String(a.time || '19:00').split(':').map(Number);
@@ -87,7 +87,7 @@
     try {
       const st = d.settings && d.settings.notif, s = window.Engine && Engine.streakInfo();
       const at = new Date(); at.setHours(19, 30, 0, 0);
-      if (st && st.streak && s && !s.studiedToday && s.count > 0 && +at > now) out.push(Object.assign({ id: idOf('streak-' + Engine.dayKey(now)), title: 'Streak ' + s.count + ' hari menunggumu', body: 'Belajar 5 menit saja supaya apinya tidak redup.', channelId: 'info', schedule: { at, allowWhileIdle: true }, extra: { link: 'home' } }, base));
+      if (st && st.streak && s && !s.studiedToday && s.count > 0 && +at > now) out.push(Object.assign({ id: idOf('streak-' + Engine.dayKey(now)), title: 'Streak ' + s.count + ' hari menunggumu', body: 'Belajar 5 menit saja supaya cahaya Nala tidak redup.', channelId: 'info', schedule: { at, allowWhileIdle: true }, extra: { link: 'home' } }, base));
     } catch (e) { /* abaikan */ }
     return out.slice(0, 60);
   }
@@ -114,7 +114,7 @@
   Native.test = async () => {
     if (!LN) throw new Error(Native.problem || 'Plugin notifikasi tidak tersedia.');
     if (perm !== 'granted' && (await requestPerm()) !== 'granted') throw new Error('Izin notifikasi belum diberikan.');
-    await LN.schedule({ notifications: [{ id: idOf('test-' + Date.now()), title: 'Tes notifikasi EduOS', body: 'Berhasil! Alarm dan pengingat akan muncul seperti ini walau aplikasi ditutup.', channelId: 'alarm', smallIcon: 'ic_stat_eduos', iconColor: '#7B5CFF', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { link: 'notifications' } }] });
+    await LN.schedule({ notifications: [{ id: idOf('test-' + Date.now()), title: 'Tes notifikasi Kunang', body: 'Berhasil! Alarm dan pengingat akan muncul seperti ini walau aplikasi ditutup.', channelId: 'alarm', smallIcon: 'ic_stat_eduos', iconColor: '#FFC83D', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true }, extra: { link: 'notifications' } }] });
   };
   Native.status = () => ({ perm, plugin: !!LN, scheduled: JSON.parse(localStorage.getItem(IDS_KEY) || '[]').length });
 
@@ -144,7 +144,7 @@
       const push = Notify.push;
       Notify.push = function (n) {
         const res = push.apply(this, arguments);
-        if (document.hidden && res && !(n && n.silent) && perm === 'granted') LN.schedule({ notifications: [{ id: idOf('n-' + res.id), title: res.title, body: res.body, channelId: 'info', smallIcon: 'ic_stat_eduos', iconColor: '#7B5CFF', extra: { link: res.link || 'notifications' } }] }).catch(() => {});
+        if (document.hidden && res && !(n && n.silent) && perm === 'granted') LN.schedule({ notifications: [{ id: idOf('n-' + res.id), title: res.title, body: res.body, channelId: 'info', smallIcon: 'ic_stat_eduos', iconColor: '#FFC83D', extra: { link: res.link || 'notifications' } }] }).catch(() => {});
         return res;
       };
     }

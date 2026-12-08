@@ -1,4 +1,4 @@
-/* EduOS — Store: database lokal (localStorage) sebagai sumber kebenaran prototipe.
+/* Kunang — Store: database lokal (localStorage) sebagai sumber kebenaran prototipe.
    Catatan: Database engine final masih TBD (PRD Dok. 12). */
 (function () {
   const KEY = 'eduos.data.v1';

@@ -1,4 +1,4 @@
-/* EduOS — Learning Engine: mastery, learning gap, adaptive decision, gamifikasi.
+/* Kunang — Learning Engine: mastery, learning gap, adaptive decision, gamifikasi.
    Logika ini deterministik dan berjalan tanpa AI. AI hanya menambah penjelasan,
    soal, penilaian jawaban terbuka, dan rencana; status mastery tetap disimpan di Store. */
 (function () {
@@ -76,24 +76,30 @@
 
   /* ---------- Gamifikasi: XP ≠ mastery, RP untuk rank ---------- */
   const RANKS = [
-    { name: 'Rookie', rp: 0, ic: 'sprout' },
-    { name: 'Explorer', rp: 100, ic: 'compass' },
-    { name: 'Challenger', rp: 300, ic: 'swords' },
-    { name: 'Specialist', rp: 700, ic: 'target' },
-    { name: 'Master', rp: 1500, ic: 'trophy' },
-    { name: 'Grand Scholar', rp: 3000, ic: 'crown' },
+    { name: 'Percik', rp: 0, ic: 'sprout' },
+    { name: 'Kerlip', rp: 100, ic: 'compass' },
+    { name: 'Pijar', rp: 300, ic: 'swords' },
+    { name: 'Nyala', rp: 700, ic: 'target' },
+    { name: 'Suar', rp: 1500, ic: 'trophy' },
+    { name: 'Purnama', rp: 3000, ic: 'crown' },
   ];
   function level(xp) { return Math.floor(Math.sqrt(xp / 50)) + 1; }
   function levelProgress(xp) { const l = level(xp); const a = 50 * (l - 1) ** 2, b = 50 * l ** 2; return { level: l, pct: Math.round((xp - a) / (b - a) * 100), toNext: b - xp }; }
   function rank(rp) { let r = RANKS[0], i = 0; RANKS.forEach((x, j) => { if (rp >= x.rp) { r = x; i = j; } }); const nx = RANKS[i + 1]; return { rank: r, next: nx, pct: nx ? Math.round((rp - r.rp) / (nx.rp - r.rp) * 100) : 100 }; }
 
+  const emit = (type, detail) => { try { window.dispatchEvent(new CustomEvent('kunang:' + type, { detail })); } catch (e) { /* abaikan */ } };
   function award(xp, rp, reason) {
     const g = Store.data.game;
+    const lv0 = level(g.xp), rk0 = rank(g.rp).rank.name;
     g.xp += xp || 0;
     g.rp = Math.max(0, g.rp + (rp || 0));
     Store.log('reward', { xp: xp || 0, rp: rp || 0, reason });
     checkAchievements();
     Store.save();
+    const lv1 = level(g.xp), rk1 = rank(g.rp).rank.name;
+    if (lv1 > lv0) emit('levelup', { level: lv1, xp: g.xp });
+    if (rk1 !== rk0 && RANKS.findIndex(r => r.name === rk1) > RANKS.findIndex(r => r.name === rk0)) emit('rankup', { rank: rk1 });
+    emit('reward', { xp: xp || 0, rp: rp || 0, reason });
   }
 
   /* ---------- Quest: berdasarkan kebutuhan belajar, bukan paksaan harian ---------- */
@@ -144,7 +150,7 @@
     { id: 'first-mastery', title: 'Benar-benar Paham', desc: 'Menguasai topik pertama', short: 'Benar-benar Paham', ic: 'brain', test: d => d.courses.some(c => c.topics.some(t => topicStatus(t).key === 'kuasai')) },
     { id: 'five-mastery', title: 'Kolektor Kompetensi', desc: 'Menguasai 5 topik', short: 'Kolektor', ic: 'gem', test: d => d.courses.reduce((s, c) => s + c.topics.filter(t => topicStatus(t).key === 'kuasai').length, 0) >= 5 },
     { id: 'comeback', title: 'Bangkit Lagi', desc: 'Menaikkan mastery topik dari < 60% menjadi ≥ 85%', short: 'Bangkit Lagi', ic: 'zap', test: d => d.courses.some(c => c.topics.some(t => t.history.some(h => h.after != null && h.after < 60) && t.mastery >= 85)) },
-    { id: 'streak-7', title: 'Api Menyala', desc: 'Streak belajar 7 hari', short: 'Api Menyala', ic: 'flame', test: () => (Store.data.game.bestStreak || 0) >= 7 },
+    { id: 'streak-7', title: 'Toples Penuh', desc: 'Streak belajar 7 hari', short: 'Toples Penuh', ic: 'flame', test: () => (Store.data.game.bestStreak || 0) >= 7 },
     { id: 'curious', title: 'Penanya Ulung', desc: 'Bertanya 20 kali ke AI Tutor', short: 'Penanya Ulung', ic: 'chat', test: () => window.Convos && Convos.userMsgCount() >= 20 },
   ];
   function checkAchievements() {
@@ -155,7 +161,7 @@
         got.push(a);
       }
     }
-    if (got.length) Store.save();
+    if (got.length) { Store.save(); got.forEach(a => emit('achievement', { id: a.id, title: a.title, desc: a.desc, ic: a.ic })); }
     return got;
   }
 

@@ -1,4 +1,4 @@
-/* EduOS — efek gerak: transisi halaman, reveal bertahap, swipe antar tab, indikator nav,
+/* Kunang — efek gerak: transisi halaman, reveal bertahap, swipe antar tab, indikator nav,
    ripple, tilt, hitung naik, partikel +XP, bottom sheet yang bisa ditarik. Menghormati prefers-reduced-motion. */
 (function () {
   const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

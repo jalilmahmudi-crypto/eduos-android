@@ -1,4 +1,4 @@
-/* EduOS — Importir materi: YouTube, website, PDF, PowerPoint, Word, Excel, teks, gambar.
+/* Kunang — Importir materi: YouTube, website, PDF, PowerPoint, Word, Excel, teks, gambar.
    Ekstraksi teks berjalan di perangkat. Pustaka PDF/ZIP dimuat dari CDN hanya saat dibutuhkan. */
 (function () {
   const LIB = {

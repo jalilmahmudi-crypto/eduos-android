@@ -1,4 +1,4 @@
-/* EduOS — Set ikon SVG.
+/* Kunang — Set ikon SVG.
    Satu gaya untuk seluruh aplikasi: grid 24, garis 1.9 membulat, aksen dua-nada (.d) dan isi padat (.f).
    Pakai: Icons.I('bell'), Icons.I('flame', 28, 'flame-ic'), Icons.tile('target', 'cyan'). */
 (function () {
