@@ -21,6 +21,7 @@
     pdf: { ic: 'filePdf', tone: 'pink', label: 'PDF' }, pptx: { ic: 'slides', tone: 'orange', label: 'PowerPoint' }, docx: { ic: 'fileText', tone: 'blue', label: 'Word' },
     xlsx: { ic: 'sheet', tone: 'green', label: 'Excel' }, text: { ic: 'note', tone: 'gold', label: 'Catatan' }, file: { ic: 'file', tone: 'violet', label: 'Teks' },
     image: { ic: 'image', tone: 'cyan', label: 'Gambar' }, youtube: { ic: 'video', tone: 'pink', label: 'YouTube' }, web: { ic: 'globe', tone: 'blue', label: 'Website' }, link: { ic: 'link', tone: 'violet', label: 'Tautan' },
+    ai: { ic: 'sparkle', tone: 'gold', label: 'Materi AI' },
   };
 
   const ytId = url => { const m = String(url).match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/); return m ? m[1] : null; };

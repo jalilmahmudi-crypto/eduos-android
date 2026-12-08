@@ -436,6 +436,7 @@
     return {
       title: 'Learning Path',
       html: `<div class="tabs">${cs.map(x => `<button class="tab ${x.id === c.id ? 'active' : ''}" data-act="learn-course" data-course="${x.id}">${cIco(x, 14, 'mini')}${h(x.title)}</button>`).join('')}<button class="tab" data-act="new-course" aria-label="Course baru">${ICO('plus', 16)}</button></div>
+        ${AutoFill.banner(c)}
         <div class="row between"><div><b>${h(c.title)}</b><div class="muted tiny">${ts.length} topik · ${ts.filter(t => Engine.topicStatus(t).key === 'kuasai').length} dikuasai</div></div>
           <div class="row" style="gap:6px"><button class="btn small ghost" data-act="ai-topics" data-course="${c.id}">${ICO('sparkle', 16)} Saran AI</button><button class="btn small secondary" data-act="go" data-to="course" data-course="${c.id}">Kelola</button></div></div>
         ${ts.length ? map
@@ -506,6 +507,10 @@
       <label>Judul</label><input name="title" required maxlength="80" value="${h(c && c.title)}">
       <label>Deskripsi / tujuan</label><textarea name="desc" maxlength="500">${h(c && c.desc)}</textarea>
       <label>Ikon</label><div class="ico-pick">${Icons.COURSE_ICONS.map(([k, l]) => `<label title="${l}"><input type="radio" name="icon" value="${k}" ${((c && c.icon) || 'book') === k ? 'checked' : ''}><span class="ico-tile tone-${(c && c.tone) || 'violet'}">${ICO(k, 20)}</span></label>`).join('')}</div>
+      ${c ? '' : `<div class="af-opts"><label class="chip check af-check"><input type="checkbox" name="autofill" ${AI.ready() ? 'checked' : 'disabled'}> ${ICO('sparkle', 15)} Isi otomatis: topik + materi tiap topik ditulis Nala</label>
+        <div class="grid2"><div><label>Jenjang</label><select name="level">${Object.entries(AutoFill.LEVELS).map(([k, l]) => `<option value="${k}" ${(D().settings.autoLevel || 'sma') === k ? 'selected' : ''}>${k === 'umum' ? 'Umum' : k === 'kuliah' ? 'Kuliah' : l}</option>`).join('')}</select></div>
+          <div><label>Jumlah topik</label><select name="count">${[5, 8, 10, 12].map(n => `<option ${n === 8 ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+        <div class="tiny muted">${AI.ready() ? 'Materi ditulis di latar, satu per satu (memakai kuota API-mu). Kamu tetap bisa menambah PDF/YouTube/website nanti.' : 'Aktifkan AI di Pengaturan AI supaya course bisa diisi otomatis.'}</div></div>`}
       <div class="row" style="margin-top:16px"><button class="btn grow">Simpan</button><button type="button" class="btn secondary" data-act="close-modal">Batal</button></div></form>`;
   }
 
@@ -547,6 +552,7 @@
       title: c.title,
       html: `<div class="card hero row">${cIco(c, 30, 'lg')}<div class="grow"><h1>${h(c.title)}</h1><p class="muted small" style="margin:0">${h(c.desc || 'Tanpa deskripsi')}</p></div>
           <button class="btn small secondary" data-act="edit-course" data-course="${c.id}">Ubah</button></div>
+        ${AutoFill.banner(c)}
         <div class="tabs" style="margin-top:12px">${tabs.map(([k, l]) => `<button class="tab ${k === tab ? 'active' : ''}" data-act="course-tab" data-course="${c.id}" data-tab="${k}">${l}</button>`).join('')}</div>${body}`,
     };
   };
@@ -576,7 +582,8 @@
     return {
       after() {
         // Otomatis menyusun buku materi saat topik pertama kali dibuka (sekali; tidak diulang otomatis bila gagal).
-        if (AI.ready() && !t.notebook && !nbBusy[t.id] && !nbErr[t.id]) generateNotebook(c, t);
+        const writing = AutoFill.jobs[c.id] && !AutoFill.jobs[c.id].finished && !c.materials.some(m => m.topicId === t.id);
+        if (AI.ready() && !t.notebook && !nbBusy[t.id] && !nbErr[t.id] && !writing) generateNotebook(c, t);
         nbMath(c, t);
       },
       title: t.title,
@@ -596,7 +603,7 @@
         <div id="explainOut"></div>
         ${notebookCard(c, t)}
         <div class="section-head"><h2>Sumber materi</h2><button class="link" data-act="new-material" data-course="${c.id}" data-topic="${t.id}">+ Materi</button></div>
-        ${mats.length ? mats.map(m => materialCard(c, m)).join('') : '<div class="card empty small">Belum ada materi untuk topik ini.</div>'}
+        ${mats.length ? mats.map(m => materialCard(c, m)).join('') : `<div class="card empty small">Belum ada materi untuk topik ini.${AI.ready() ? `<br><br><button class="btn small" data-act="af-topic" data-course="${c.id}" data-topic="${t.id}">${ICO('sparkle', 16)} Tulis materi otomatis</button>` : ''}</div>`}
         <h2>Riwayat mastery</h2>${hist.length ? `<div class="card">${hist.map(x => `<div class="row between small" style="padding:3px 0"><span class="muted">${fmtTime(x.at)}</span><span>skor ${x.score}% → <b>${x.after}%</b></span></div>`).join('')}</div>` : '<div class="card empty small">Mastery hanya berubah dari evaluasi mandiri.</div>'}
         <div class="row wrap" style="margin-top:18px"><button class="btn small secondary" data-act="edit-topic" data-course="${c.id}" data-topic="${t.id}">Ubah / prasyarat</button><button class="btn small danger" data-act="del-topic" data-course="${c.id}" data-topic="${t.id}">Hapus topik</button></div>`,
     };
@@ -1523,6 +1530,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
           <div class="card stat-tile"><div class="ic t-cyan">${ICO('target', 22)}</div><span>Rata² skor</span><b>${mand.length ? Math.round(mand.reduce((n, a) => n + a.score, 0) / mand.length) + '%' : '–'}</b></div></div>
         <div class="card quote" style="margin-top:12px"><div class="grow" style="font-weight:700">"${quotes[new Date().getDate() % quotes.length]}"</div><div class="float">${Art.mascot(64, 'happy')}</div></div>
         <h2>Pengaturan</h2>
+        <div class="card donate-bar clickable" data-act="go" data-to="donate">${Art.mascot(48, 'happy')}<div class="grow"><b>Dukung Kunang</b><div class="tiny">Traktir Nala kopi supaya aplikasi terus berkembang</div></div><span class="donate-heart">${ICO('heart', 22)}</span></div>
         ${[['aiSettings', 'key', 'Pengaturan AI & API Key', AI.ready() ? AI.PROVIDERS[AI.cfg().provider].label + ' · ' + AI.modelOf(AI.cfg()) : 'Belum aktif'],
           ['portfolio', 'medal', 'Portofolio & pencapaian', (D().achievements.length + D().portfolio.length) + ' item'],
           ['quests', 'swords', 'Quest, rank & mode istirahat', g.restMode ? 'Mode istirahat aktif' : 'Lihat quest'],
@@ -1714,6 +1722,26 @@ ${MODES[v.mode || 'bebas'].ins}`;
   };
 
   /* ================= Hak akses AI & pengaturan notifikasi ================= */
+  /* ---------- Donasi ---------- */
+  const DONATE_SITES = [['saweria', 'Saweria', 'heart', '#f5a524'], ['trakteer', 'Trakteer', 'gift', '#e8505b'], ['karyakarsa', 'KaryaKarsa', 'palette', '#7b5cff'], ['kofi', 'Ko-fi', 'zap', '#2ea8e0'], ['paypal', 'PayPal', 'globe', '#2f6fd0']];
+  const safeHttps = u => { try { const x = new URL(String(u)); return x.protocol === 'https:' ? x.href : ''; } catch (e) { return ''; } };
+  VIEWS.donate = () => {
+    const cfg = (window.KUNANG_CONFIG && KUNANG_CONFIG.donate) || {};
+    const sites = DONATE_SITES.filter(([k]) => safeHttps(cfg[k]));
+    const qris = /^icons\/[\w.-]+\.(png|jpe?g|webp)$/i.test(cfg.qris || '') ? cfg.qris : '';
+    return {
+      title: 'Dukung Kunang',
+      html: `<div class="donate-hero"><div class="donate-art">${Art.mascot(96, 'cheer')}<span class="dh-heart">${ICO('heart', 30)}</span></div>
+          <h1>Terima kasih sudah belajar bareng Nala!</h1><p class="muted">${h(cfg.message || 'Dukunganmu membantu Kunang terus berkembang.')}</p></div>
+        ${sites.length ? `<h2>Donasi lewat</h2><div class="donate-grid">${sites.map(([k, l, ic, col]) => `<button class="donate-site" style="--dc:${col}" data-act="donate-open" data-k="${k}">${ICO(ic, 22)}<b>${l}</b><small>Buka ${l}</small></button>`).join('')}</div>` : ''}
+        ${qris ? `<h2>QRIS</h2><div class="card donate-qris"><img src="${qris}" alt="Kode QRIS donasi" loading="lazy"><div class="tiny muted">Pindai dengan aplikasi bank atau dompet digital apa pun.</div></div>` : ''}
+        ${!sites.length && !qris ? `<div class="card empty"><div class="float" style="display:inline-block">${Art.mascot(80, 'think')}</div><p><b>Saluran donasi segera hadir.</b></p><p class="tiny muted">Untuk pengembang: isi tautan di <code>js/config.js</code> lalu build ulang aplikasi.</p></div>` : ''}
+        <h2>Cara lain mendukung</h2>
+        <div class="card menu-item clickable" data-act="donate-share">${Icons.tile('send', 'cyan', 20, 'mi')}<div class="grow"><b>Bagikan ke teman</b><div class="muted tiny">Ajak teman belajar dan adu di Arena</div></div>${ICO('chevR', 18, 'muted')}</div>
+        <p class="tiny muted center" style="margin-top:14px">Donasi bersifat sukarela dan tidak membuka fitur tambahan. Pembayaran diproses oleh platform masing-masing.</p>`,
+    };
+  };
+
   VIEWS.aiAccess = () => {
     Notify.ensure();
     const P = EduTools.perms(), ns = D().settings.notif, acts = (D().aiActions || []).slice(0, 15);
@@ -1852,6 +1880,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
         const tp = a === 'edit-topic' ? t : null;
         modal(`<h3>${tp ? 'Ubah topik' : 'Topik baru'}</h3><form data-form="topic" data-course="${c.id}" data-topic="${tp ? tp.id : ''}"><label>Judul topik / kompetensi</label><input name="title" required maxlength="100" value="${h(tp && tp.title)}">
           <label>Prasyarat (opsional)</label>${c.topics.filter(x => !tp || x.id !== tp.id).map(x => `<label class="opt"><input type="checkbox" name="prereq" value="${x.id}" ${tp && tp.prereq.includes(x.id) ? 'checked' : ''}><span>${h(x.title)}</span></label>`).join('') || '<p class="muted small">Belum ada topik lain.</p>'}
+          ${tp ? '' : `<label class="chip check af-check" style="margin-top:10px"><input type="checkbox" name="autofill" ${AI.ready() ? 'checked' : 'disabled'}> ${ICO('sparkle', 15)} Tulis materi topik ini otomatis</label>`}
           <div class="row" style="margin-top:14px"><button class="btn grow">Simpan</button><button type="button" class="btn secondary" data-act="close-modal">Batal</button></div></form>`);
         break;
       }
@@ -1915,6 +1944,16 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'nb-card': if (c && t && t.notebook) { const n = t.notebook.kartu.length || 1; nbCard = (nbCard + Number(ds.d) + n) % n; nbFlip = false; refreshNotebook(c, t); } break;
       case 'nb-flip': if (c && t) { nbFlip = !nbFlip; const fc = el; fc.classList.toggle('flip', nbFlip); } break;
       case 'nb-speak': if (c && t) nbSpeak(c, t); break;
+      case 'donate-open': {
+        const cfg = (window.KUNANG_CONFIG && KUNANG_CONFIG.donate) || {}, url = safeHttps(cfg[ds.k]); if (!url) break;
+        if (Native.isNative) location.href = url; else window.open(url, '_blank', 'noopener');
+        break;
+      }
+      case 'donate-share': {
+        const text = 'Aku belajar pakai Kunang: AI Tutor, peta level, Arena, dan video belajar. Yuk coba!';
+        if (navigator.share) navigator.share({ title: 'Kunang', text }).catch(() => {}); else navigator.clipboard.writeText(text).then(() => toast('Teks ajakan disalin')).catch(() => {});
+        break;
+      }
       case 'ava-photo-del': {
         const f = el.closest('form'); if (!f) break;
         f.querySelector('input[name=photo]').value = ''; const m = f.querySelector('[name=avatarMode][value=char]'); if (m) m.checked = true;
@@ -1924,7 +1963,9 @@ ${MODES[v.mode || 'bebas'].ins}`;
         Notify.push({ title: 'Halo dari Nala!', body: 'Notifikasi berfungsi. Aku akan mengingatkanmu sesuai jadwal.', kind: 'ai' }); break;
       case 'perm-set': EduTools.perms()[ds.k] = ds.m; Store.save(); render(); break;
       case 'notif-toggle': { Notify.ensure(); const ns = D().settings.notif; ns[ds.k] = !ns[ds.k]; Store.save(); el.classList.toggle('on', ns[ds.k]); break; }
-      case 'open-material': { const m = c.materials.find(x => x.id === ds.id); modal(`<h3 class="sheet-top">${h(m.title)}</h3>${m.summary ? `<div class="card small" style="margin-bottom:10px"><b>Ringkasan AI</b><div>${md(m.summary)}</div></div>` : ''}<div class="small" style="white-space:pre-wrap;max-height:55vh;overflow:auto">${h(m.content || '')}</div><button class="btn secondary block" style="margin-top:14px" data-act="close-modal">Tutup</button>`); break; }
+      case 'open-material': { const m = c.materials.find(x => x.id === ds.id); modal(`<h3 class="sheet-top">${h(m.title)}</h3>${m.summary ? `<div class="card small" style="margin-bottom:10px"><b>Ringkasan AI</b><div>${md(m.summary)}</div></div>` : ''}${m.type === 'ai' ? `<div class="mat-read">${ChatKit.blocks(m.content || '')}</div><div class="tiny muted" style="margin-top:6px">${ICO('sparkle', 13)} Ditulis oleh Nala (AI). Periksa kembali bila ada yang meragukan.</div>` : `<div class="small" style="white-space:pre-wrap;max-height:55vh;overflow:auto">${h(m.content || '')}</div>`}<button class="btn secondary block" style="margin-top:14px" data-act="close-modal">Tutup</button>`);
+        if (m.type === 'ai' && !window.katex && (m.content || '').includes('$')) ChatKit.loadKatex().then(() => { const box = document.querySelector('.mat-read'); if (box) box.innerHTML = ChatKit.blocks(m.content); }).catch(() => {});
+        break; }
       case 'del-material': if (confirm('Hapus materi ini?')) { c.materials = c.materials.filter(x => x.id !== ds.id); Store.save(); render(); } break;
       case 'ai-topics': {
         if (!aiGuard()) break;
@@ -2090,19 +2131,26 @@ ${MODES[v.mode || 'bebas'].ins}`;
         break;
       case 'course':
         if (f.dataset.id) { Object.assign(Store.course(f.dataset.id), { title: v('title'), desc: v('desc'), icon: v('icon') || 'book' }); Store.save(); closeModal(); render(); }
-        else { const nc = Store.addCourse({ title: v('title'), desc: v('desc'), icon: v('icon') || 'book' }); D().game.lastCourse = nc.id; Engine.checkAchievements(); closeModal(); go('learn', { course: nc.id }); }
+        else {
+          const nc = Store.addCourse({ title: v('title'), desc: v('desc'), icon: v('icon') || 'book' }); D().game.lastCourse = nc.id; Engine.checkAchievements(); closeModal();
+          if (v('level')) { D().settings.autoLevel = v('level'); Store.save(); }
+          go('learn', { course: nc.id });
+          if (fd.get('autofill') && AI.ready()) AutoFill.fill(nc, { level: v('level') || 'sma', count: Number(v('count')) || 8 });
+        }
         break;
       case 'topic': {
         const prereq = fd.getAll('prereq');
         if (f.dataset.topic) { const t = Store.topic(c, f.dataset.topic); t.title = v('title'); t.prereq = prereq; Store.save(); }
-        else Store.addTopic(c, v('title'), prereq);
+        else { const nt = Store.addTopic(c, v('title'), prereq); if (fd.get('autofill') && AI.ready()) setTimeout(() => AutoFill.fill(c, { onlyTopicIds: [nt.id] }), 50); }
         closeModal(); render(); break;
       }
       case 'ai-topics': {
         const sug = modal._sug || [], picks = fd.getAll('pick').map(Number);
         const added = picks.map(i => ({ s: sug[i], t: Store.addTopic(c, sug[i].title, []) }));
         added.forEach(({ s, t }) => { t.prereq = (s.prereq || []).map(name => c.topics.find(x => x.title.toLowerCase() === String(name).toLowerCase())).filter(x => x && x.id !== t.id).map(x => x.id); });
-        Store.save(); closeModal(); render(); toast(added.length + ' topik ditambahkan'); break;
+        Store.save(); closeModal(); render(); toast(added.length + ' topik ditambahkan');
+        if (added.length && AI.ready()) AutoFill.fill(c, { onlyTopicIds: added.map(x => x.t.id) });
+        break;
       }
       case 'import': runImport(f); break;
       case 'event': {

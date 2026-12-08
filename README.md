@@ -78,6 +78,18 @@ APK debug ada di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah me
 
 Palet: malam `#0B0E2C`, kuning kunang `#FFC83D`, pendaran `#D8FF6A`, teal `#2ED3A0`, ungu senja `#7B5CFF`. Kunci penyimpanan data (`eduos.*`) dan ID aplikasi Android (`id.eduos.app`) sengaja tidak diganti agar data lama tetap terbaca dan APK baru menimpa versi lama.
 
+## Course terisi otomatis
+
+Saat membuat course baru, centang **Isi otomatis** (aktif bila AI sudah disambungkan), pilih jenjang dan jumlah topik. Nala lalu:
+1. menyusun learning path (topik berurutan + prasyarat), lalu
+2. menulis **materi untuk setiap topik** (tujuan belajar, konsep inti, contoh + pembahasan, kesalahan umum, rangkuman) satu per satu di latar.
+
+Materi tersimpan sebagai sumber "Materi AI" sehingga Buku Materi, kuis, Arena, dan AI Tutor langsung punya bahan tanpa mengunggah file. Kemajuan tampil di halaman Belajar/course dan bisa dihentikan. Topik baru, topik dari *Saran AI*, dan topik yang belum punya materi juga bisa diisi otomatis. Kamu tetap bisa menambah PDF/YouTube/website kapan saja.
+
+## Donasi
+
+Profil → **Dukung Kunang**. Isi tautan donasimu sendiri (Saweria, Trakteer, KaryaKarsa, Ko-fi, PayPal, atau gambar QRIS di `icons/`) di [js/config.js](js/config.js), lalu build ulang APK. Tombol hanya muncul untuk tautan yang diisi (hanya tautan `https://`); pembayaran terjadi di platform tersebut, bukan di dalam aplikasi.
+
 ## Navigasi
 
 Bar bawah: **Beranda · Belajar · AI Tutor · Arena · Video**. Profil (dengan tab **Progres**) dibuka lewat avatar di pojok kanan atas atau di beranda.
