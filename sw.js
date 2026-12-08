@@ -2,11 +2,11 @@
    - Aplikasi tetap terbuka saat offline (panggilan AI tidak pernah di-cache).
    - Ketuk notifikasi → membuka/memfokuskan aplikasi.
    - Periodic Background Sync (Chrome Android, aplikasi terpasang): cek pengingat & streak secara berkala. */
-const CACHE = 'eduos-v19';
-const V = '?v=19';
+const CACHE = 'eduos-v21';
+const V = '?v=21';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css' + V,
-  ...['config', 'icons', 'avatars', 'store', 'ai', 'engine', 'art', 'fx', 'notify', 'materials', 'tools', 'convos', 'chatkit', 'app', 'autofill', 'arena', 'shorts'].map(n => 'js/' + n + '.js' + V),
+  ...['config', 'icons', 'avatars', 'store', 'ai', 'engine', 'art', 'fx', 'notify', 'materials', 'tools', 'convos', 'chatkit', 'app', 'autofill', 'arena', 'rekom', 'shorts'].map(n => 'js/' + n + '.js' + V),
   'icons/icon-192.png', 'icons/icon-512.png',
 ];
 

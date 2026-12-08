@@ -110,6 +110,11 @@ Mode **Latihan**: tombol *Periksa* per soal dengan umpan balik langsung (lembar 
 
 Feed vertikal ala media sosial: **Kunang Shorts** (micro-lesson 20–30 detik dengan adegan bergerak, narasi suara perangkat, dan tebak-tebakan di akhir, dibawakan Nala & sahabat satwa) dibuat AI dari course dan topik lemahmu, ditambah 8 video bawaan; plus video **YouTube** yang kamu tempel atau yang ada di materi course. Suka, simpan, bagikan, dan *Tanya Nala* langsung dari video. Ada pengingat istirahat setiap 20 video dan batas 40 video AI per hari.
 
+### Unggah video & algoritma rekomendasi
+
+- **Unggah video** lewat tombol + di halaman Video: pilih dari galeri atau rekam langsung (maks 3 menit, 200 MB), beri judul, mata pelajaran, tag, dan deskripsi. Thumbnail dibuat otomatis. Video tersimpan di HP (IndexedDB) dan tampil di tab **Videoku** serta ikut masuk feed **Untukmu**. Bisa dibagikan sebagai file lewat menu Bagikan HP, dan dihapus dari menu *Lainnya*. **Video belum bisa dilihat pengguna lain** karena itu membutuhkan server/penyimpanan cloud.
+- **Algoritma rekomendasi** ([js/rekom.js](js/rekom.js), berjalan di perangkat): mencatat lama menonton dan rasio selesai, video yang dilewati cepat, tonton ulang, suka, simpan, bagikan, tanya Nala, hasil tebak-tebakan, dan *Tidak tertarik*. Dari sinyal itu dibentuk profil minat per tag yang meluruh harian. Skor tiap video = minat + relevansi belajar (course & topik yang perlu diperkuat) + kesegaran + jadwal ulang bila tebakan sempat salah − penalti baru ditonton + sedikit eksplorasi. Feed disusun bertahap: video berikutnya dipilih saat kamu menggulir, dengan penalti keberagaman agar topik/pembawa acara tidak menumpuk. Setiap video menampilkan alasan singkat ("Topik yang perlu kamu perkuat", "Karena kamu sering menonton #fisika", "Baru untukmu"), dan menu *Lainnya* menampilkan minatmu serta tombol atur ulang.
+
 ## Karakter tambahan
 
 Avatar: 8 **pakaian adat Nusantara** (Jawa, Sunda, Bali, Minang, Batak, Dayak, Bugis, Papua) dan 8 **sahabat satwa Indonesia** (Komodo, Orangutan, Harimau Sumatra, Gajah, Cendrawasih, Tarsius, Jalak Bali, Badak). Sahabat satwa juga menjadi lawan di Arena dan pembawa acara video.
