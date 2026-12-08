@@ -6,7 +6,7 @@
   const SKIN = ['#f7d7bd', '#e9b892', '#c98e66', '#8d5a3b'];
   const SKIN_SH = ['#e9bfa0', '#d49d76', '#ad7550', '#704429'];
   const HAIR = '#2b1d16';
-  const HIJAB = { sd: '#ffffff', smp: '#ffffff', sma: '#ffffff', kuliah: '#2f4fa8', wisuda: '#1b1b2e', guru: '#8a4b2a', dokter: '#5b8dd6', perawat: '#ffffff', insinyur: '#2b2b3d', programmer: '#2b2b3d', ilmuwan: '#4f6b8a', petani: '#6d8b3a', koki: '#ffffff', pilot: '#1f2a52', astronot: '#ffffff', atlet: '#c0392b', seniman: '#7b4cf0', pengusaha: '#1f2a52', musisi: '#3a2a5a' };
+  const HIJAB = { jawa: '#5a3a22', sunda: '#1f1f2a', bali: '#f4f4f4', minang: '#8a1c1c', batak: '#8a1c1c', dayak: '#1f1f2a', bugis: '#1f3a7a', papua: '#c0392b', sd: '#ffffff', smp: '#ffffff', sma: '#ffffff', kuliah: '#2f4fa8', wisuda: '#1b1b2e', guru: '#8a4b2a', dokter: '#5b8dd6', perawat: '#ffffff', insinyur: '#2b2b3d', programmer: '#2b2b3d', ilmuwan: '#4f6b8a', petani: '#6d8b3a', koki: '#ffffff', pilot: '#1f2a52', astronot: '#ffffff', atlet: '#c0392b', seniman: '#7b4cf0', pengusaha: '#1f2a52', musisi: '#3a2a5a' };
 
   const ROLES = [
     { id: 'sd', label: 'SD', group: 'jenjang' },
@@ -28,7 +28,24 @@
     { id: 'seniman', label: 'Seniman', group: 'profesi' },
     { id: 'pengusaha', label: 'Pengusaha', group: 'profesi' },
     { id: 'musisi', label: 'Musisi', group: 'profesi' },
+    { id: 'jawa', label: 'Jawa', group: 'adat' },
+    { id: 'sunda', label: 'Sunda', group: 'adat' },
+    { id: 'bali', label: 'Bali', group: 'adat' },
+    { id: 'minang', label: 'Minang', group: 'adat' },
+    { id: 'batak', label: 'Batak', group: 'adat' },
+    { id: 'dayak', label: 'Dayak', group: 'adat' },
+    { id: 'bugis', label: 'Bugis', group: 'adat' },
+    { id: 'papua', label: 'Papua', group: 'adat' },
+    { id: 'komodo', label: 'Komodo', group: 'hewan', name: 'Komo' },
+    { id: 'orangutan', label: 'Orangutan', group: 'hewan', name: 'Utan' },
+    { id: 'harimau', label: 'Harimau', group: 'hewan', name: 'Rimau' },
+    { id: 'gajah', label: 'Gajah', group: 'hewan', name: 'Gaja' },
+    { id: 'cendrawasih', label: 'Cendrawasih', group: 'hewan', name: 'Cenda' },
+    { id: 'tarsius', label: 'Tarsius', group: 'hewan', name: 'Tarsi' },
+    { id: 'jalak', label: 'Jalak Bali', group: 'hewan', name: 'Jali' },
+    { id: 'badak', label: 'Badak', group: 'hewan', name: 'Bado' },
   ];
+  const ADAT_HEAD = { jawa: 1, sunda: 1, bali: 1, minang: 1, batak: 1, dayak: 1, bugis: 1 };
   const HAIRS = [{ id: 'short', label: 'Pendek' }, { id: 'long', label: 'Panjang' }, { id: 'hijab', label: 'Hijab' }];
 
   /* ---------- Bagian tubuh ---------- */
@@ -76,10 +93,45 @@
     seniman: () => `<ellipse cx="46" cy="29" rx="20" ry="7.5" fill="#c0392b"/><circle cx="46" cy="21.5" r="2.4" fill="#a02e22"/>`,
     musisi: () => `<path d="M31 38c0-11 8-18 19-18s19 7 19 18z" fill="#7b4cf0"/><rect x="30" y="35" width="40" height="6" rx="3" fill="#6a3ed6"/><circle cx="50" cy="19" r="3" fill="#ffd34d"/>`,
   };
+  // Pakaian adat (sehari-hari/upacara, digambar sederhana & hormat).
+  Object.assign(OUTFIT, {
+    jawa: () => body('#5a3a22') + Array.from({ length: 7 }, (_, i) => `<path d="M${18 + i * 10} 80v24" stroke="#3a2414" stroke-width="2.2"/>`).join('') + collar('#3a2414') + buttons(50, '#e0a020'),
+    sunda: () => body('#1f1f2a') + `<path d="M40 72l10 10 10-10" stroke="#f2f2f7" stroke-width="3" fill="none"/><path d="M14 92h72" stroke="#c0392b" stroke-width="5"/>`,
+    bali: () => body('#ffffff') + `<path d="M18 104l40-30 10 6-38 28z" fill="#f2c230"/>` + collar('#f2f2f7'),
+    minang: () => body('#1b1b2e') + `<path d="M40 72l10 9 10-9" stroke="#e0a020" stroke-width="3" fill="none"/><path d="M22 90q28 8 56 0" stroke="#e0a020" stroke-width="2.4" fill="none"/><path d="M26 98q24 6 48 0" stroke="#c0392b" stroke-width="3" fill="none"/>`,
+    batak: () => body('#2b2b3d') + `<path d="M28 74l44 30-10 4-42-28z" fill="#8a1c1c"/><path d="M30 78l38 26M34 75l36 26" stroke="#f2f2f7" stroke-width="1.4" stroke-dasharray="3 3"/>` + collar('#1f1f2a'),
+    dayak: () => body('#1f1f2a') + `<path d="M24 86l10-8 10 8-10 8zM56 86l10-8 10 8-10 8z" fill="none" stroke="#f2f2f7" stroke-width="2"/><path d="M40 98l10-8 10 8" stroke="#d62f2f" stroke-width="2.4" fill="none"/><circle cx="50" cy="80" r="2.4" fill="#e0a020"/>`,
+    bugis: () => body('#1f3a7a') + buttons(50, '#e0a020') + collar('#18306a') + `<path d="M14 96h72" stroke="#e0a020" stroke-width="2"/>`,
+    papua: () => body('#c0392b') + `<path d="M20 86l8-6 8 6 8-6 8 6 8-6 8 6 8-6 8 6" stroke="#1b1b2e" stroke-width="2.2" fill="none"/><path d="M30 74q6 20 26 30" stroke="#a0754a" stroke-width="4" fill="none"/><rect x="54" y="92" width="18" height="14" rx="4" fill="#b88a5a"/><path d="M56 96h14M56 100h14" stroke="#8a6440" stroke-width="1.2"/>`,
+  });
+  Object.assign(HAT, {
+    jawa: () => `<path d="M30 41c0-12 9-20 20-20s20 8 20 20z" fill="#5a3a22"/><circle cx="68" cy="40" r="5" fill="#4a2e1a"/><g fill="#e0a020" opacity=".7"><circle cx="40" cy="30" r="1.4"/><circle cx="50" cy="26" r="1.4"/><circle cx="60" cy="30" r="1.4"/><circle cx="45" cy="35" r="1.2"/><circle cx="55" cy="35" r="1.2"/></g><path d="M30 40h40" stroke="#3a2414" stroke-width="2"/>`,
+    sunda: () => `<path d="M30 40c0-12 9-19 20-19s20 7 20 19z" fill="#3a2a1a"/><path d="M44 22l6-10 6 10z" fill="#3a2a1a"/><path d="M34 32h32" stroke="#e0a020" stroke-width="1.4" stroke-dasharray="2 2"/>`,
+    bali: () => `<path d="M30 40c1-11 9-18 20-18s19 7 20 18z" fill="#f4f4f4"/><path d="M44 26l6-12 6 12z" fill="#f4f4f4"/><path d="M32 36h36" stroke="#d9d9e6" stroke-width="2"/>`,
+    minang: () => `<path d="M28 40c0-12 10-20 22-20s22 8 22 20z" fill="#8a1c1c"/><path d="M28 40l-6-8 10 2M72 40l6-8-10 2" fill="#8a1c1c" stroke="#8a1c1c" stroke-width="3" stroke-linejoin="round"/><path d="M32 34h36" stroke="#e0a020" stroke-width="2"/>`,
+    batak: () => `<rect x="30" y="31" width="40" height="8" rx="4" fill="#8a1c1c"/><path d="M32 35h36" stroke="#e0a020" stroke-width="1.6" stroke-dasharray="3 2"/>`,
+    dayak: () => `<rect x="30" y="32" width="40" height="7" rx="3.5" fill="#1f1f2a"/><path d="M34 35.5h32" stroke="#e0a020" stroke-width="1.6" stroke-dasharray="2 2"/><path d="M60 32c4-12 10-20 18-24-3 9-8 17-14 25z" fill="#f2f2f2"/><path d="M74 10l4-2-2 5z" fill="#1b1b2e"/><path d="M64 32c6-8 12-12 20-14-5 6-10 11-16 15z" fill="#f2f2f2"/>`,
+    bugis: () => `<path d="M30 40c0-11 9-18 20-18s20 7 20 18z" fill="#1f3a7a"/><path d="M50 22l12 6" stroke="#e0a020" stroke-width="2"/><path d="M30 38h40" stroke="#e0a020" stroke-width="2"/>`,
+  });
   const GLASSES = { guru: 1, ilmuwan: 0, pengusaha: 0 };
+
+  /* ---------- Hewan khas Indonesia (wajah penuh) ---------- */
+  const eyes = (y, x1, x2, r) => `<circle cx="${x1}" cy="${y}" r="${r || 3.4}" fill="#1b1446"/><circle cx="${x2}" cy="${y}" r="${r || 3.4}" fill="#1b1446"/><circle cx="${x1 + 1.1}" cy="${y - 1.2}" r="1.1" fill="#fff"/><circle cx="${x2 + 1.1}" cy="${y - 1.2}" r="1.1" fill="#fff"/>`;
+  const blush = y => `<ellipse cx="34" cy="${y}" rx="4" ry="2.4" fill="#ff8fa0" opacity=".5"/><ellipse cx="66" cy="${y}" rx="4" ry="2.4" fill="#ff8fa0" opacity=".5"/>`;
+  const ANIMAL = {
+    komodo: () => `<path d="M12 104c2-20 18-30 38-30s36 10 38 30z" fill="#6f8a4a"/><path d="M22 52c0-18 12-30 28-30s28 12 28 30c0 14-12 24-28 24S22 66 22 52z" fill="#7e9a55"/><path d="M26 58q24 10 48 0" stroke="#4f6a35" stroke-width="2.4" fill="none"/><path d="M48 66l2 6 2-6" stroke="#e8505b" stroke-width="2" fill="none"/>${eyes(42, 38, 62)}<g fill="#5f7a42">${[[32, 30], [44, 26], [58, 27], [68, 33]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2"/>`).join('')}</g>`,
+    orangutan: () => `<path d="M12 104c2-20 18-30 38-30s36 10 38 30z" fill="#c4602a"/><circle cx="50" cy="48" r="28" fill="#c9652c"/><path d="M28 30q-6-8 2-12M72 30q6-8-2-12" stroke="#c9652c" stroke-width="6" stroke-linecap="round"/><ellipse cx="50" cy="54" rx="19" ry="17" fill="#f0c8a0"/>${eyes(48, 42, 58)}<path d="M42 62q8 6 16 0" stroke="#7a3a1a" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="47" cy="56" r="1.2" fill="#7a3a1a"/><circle cx="53" cy="56" r="1.2" fill="#7a3a1a"/>`,
+    harimau: () => `<path d="M12 104c2-20 18-30 38-30s36 10 38 30z" fill="#e8832a"/><circle cx="28" cy="28" r="9" fill="#e8832a"/><circle cx="72" cy="28" r="9" fill="#e8832a"/><circle cx="28" cy="28" r="4.5" fill="#f7d7bd"/><circle cx="72" cy="28" r="4.5" fill="#f7d7bd"/><circle cx="50" cy="50" r="27" fill="#f08c2e"/><path d="M50 24v10M40 26l3 8M60 26l-3 8M24 46h8M24 54h7M76 46h-8M76 54h-7" stroke="#2b1d16" stroke-width="3" stroke-linecap="round"/><ellipse cx="50" cy="61" rx="15" ry="11" fill="#fff6ea"/>${eyes(46, 40, 60)}<path d="M46 56l4 3 4-3z" fill="#2b1d16"/><path d="M50 59v4M44 64q6 4 12 0" stroke="#2b1d16" stroke-width="1.8" fill="none"/>`,
+    gajah: () => `<path d="M12 104c2-20 18-30 38-30s36 10 38 30z" fill="#8f97a8"/><ellipse cx="22" cy="48" rx="16" ry="20" fill="#9aa3b5"/><ellipse cx="78" cy="48" rx="16" ry="20" fill="#9aa3b5"/><ellipse cx="22" cy="48" rx="9" ry="13" fill="#f0b8c4" opacity=".6"/><ellipse cx="78" cy="48" rx="9" ry="13" fill="#f0b8c4" opacity=".6"/><circle cx="50" cy="46" r="23" fill="#a8b0c2"/><path d="M50 56c0 12-2 20-8 26" stroke="#a8b0c2" stroke-width="10" fill="none" stroke-linecap="round"/>${eyes(44, 41, 59)}${blush(52)}`,
+    cendrawasih: () => `<path d="M14 104c4-14 14-24 36-24s32 10 36 24z" fill="#5a3a22"/><path d="M20 100c-8-20-6-40 4-56 0 20 4 36 12 50zM80 100c8-20 6-40-4-56 0 20-4 36-12 50z" fill="#ffd34d" opacity=".9"/><circle cx="50" cy="46" r="22" fill="#6b4226"/><path d="M30 38c6-12 34-12 40 0-12-4-28-4-40 0z" fill="#ffd34d"/><ellipse cx="50" cy="67" rx="15" ry="7" fill="#2ed3a0"/>${eyes(44, 42, 58, 3)}<path d="M46 50l4 7 4-7z" fill="#cfd8e0"/>`,
+    tarsius: () => `<path d="M12 104c2-20 18-30 38-30s36 10 38 30z" fill="#a07a58"/><ellipse cx="24" cy="30" rx="10" ry="13" fill="#b08a66"/><ellipse cx="76" cy="30" rx="10" ry="13" fill="#b08a66"/><ellipse cx="24" cy="30" rx="5" ry="8" fill="#f0b8a0"/><ellipse cx="76" cy="30" rx="5" ry="8" fill="#f0b8a0"/><circle cx="50" cy="50" r="25" fill="#b8916c"/><circle cx="39" cy="47" r="11" fill="#f4e2a8"/><circle cx="61" cy="47" r="11" fill="#f4e2a8"/><circle cx="39" cy="47" r="7.5" fill="#1b1446"/><circle cx="61" cy="47" r="7.5" fill="#1b1446"/><circle cx="42" cy="44" r="2.4" fill="#fff"/><circle cx="64" cy="44" r="2.4" fill="#fff"/><path d="M47 60q3 3 6 0" stroke="#5a3a22" stroke-width="1.8" fill="none"/>`,
+    jalak: () => `<path d="M14 104c4-16 16-26 36-26s32 10 36 26z" fill="#f4f6fb"/><path d="M16 96c2-10 8-16 14-18M84 96c-2-10-8-16-14-18" stroke="#1b1b2e" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="48" r="24" fill="#ffffff"/><path d="M44 26c0-10 6-16 8-18 0 8 2 12 6 18z" fill="#ffffff" stroke="#e1e6f0" stroke-width="1.5"/><ellipse cx="40" cy="47" rx="8" ry="6" fill="#2a6fe0"/><ellipse cx="60" cy="47" rx="8" ry="6" fill="#2a6fe0"/>${eyes(47, 40, 60, 2.8)}<path d="M44 56l6 9 6-9z" fill="#c9c2a8"/>`,
+    badak: () => `<path d="M12 104c2-20 18-30 38-30s36 10 38 30z" fill="#7d7f8f"/><circle cx="30" cy="26" r="6" fill="#8a8c9c"/><circle cx="70" cy="26" r="6" fill="#8a8c9c"/><ellipse cx="50" cy="50" rx="26" ry="24" fill="#8f91a2"/><path d="M50 52c-4-10-2-20 4-26 2 10 2 18-4 26z" fill="#e8e2d0"/><ellipse cx="50" cy="64" rx="15" ry="9" fill="#a3a5b5"/>${eyes(44, 36, 64, 3)}<path d="M44 66q6 4 12 0" stroke="#4a4c5a" stroke-width="1.8" fill="none"/>`,
+  };
 
   function svg(cfg, size) {
     cfg = cfg || {};
+    if (ANIMAL[cfg.role]) { const s0 = size ? `width="${size}" height="${size}"` : 'width="100%" height="100%"'; return `<svg class="ava-char ava-animal" ${s0} viewBox="0 0 100 100" aria-hidden="true">${ANIMAL[cfg.role]()}</svg>`; }
     const role = OUTFIT[cfg.role] ? cfg.role : 'sma';
     const hair = ['short', 'long', 'hijab'].includes(cfg.hair) ? cfg.hair : 'short';
     const si = Math.max(0, Math.min(3, cfg.skin | 0)), skin = SKIN[si], sh = SKIN_SH[si];
@@ -108,9 +160,11 @@
       ${ears}
       <ellipse cx="50" cy="47" rx="17.5" ry="19.5" fill="${skin}"/>
       ${front}${face}${glasses}
-      ${HAT[role] ? HAT[role]() : ''}
+      ${HAT[role] && !(hair === 'hijab' && ADAT_HEAD[role]) ? HAT[role]() : ''}
     </svg>`;
   }
 
-  window.Avatars = { svg, ROLES, HAIRS, SKIN };
+  const isAnimal = r => !!ANIMAL[r];
+  const animals = () => ROLES.filter(r => r.group === 'hewan');
+  window.Avatars = { svg, ROLES, HAIRS, SKIN, isAnimal, animals };
 })();

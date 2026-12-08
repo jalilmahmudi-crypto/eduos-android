@@ -78,6 +78,30 @@ APK debug ada di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah me
 
 Palet: malam `#0B0E2C`, kuning kunang `#FFC83D`, pendaran `#D8FF6A`, teal `#2ED3A0`, ungu senja `#7B5CFF`. Kunci penyimpanan data (`eduos.*`) dan ID aplikasi Android (`id.eduos.app`) sengaja tidak diganti agar data lama tetap terbaca dan APK baru menimpa versi lama.
 
+## Navigasi
+
+Bar bawah: **Beranda · Belajar · AI Tutor · Arena · Video**. Profil (dengan tab **Progres**) dibuka lewat avatar di pojok kanan atas atau di beranda.
+
+## Kuis ala game
+
+Mode **Latihan**: tombol *Periksa* per soal dengan umpan balik langsung (lembar hijau/merah yang meluncur, Nala bereaksi, efek suara, getar, partikel), combo jawaban benar beruntun, bilah progres bercahaya, dan ringkasan hasil (jumlah benar, combo terbaik, waktu). Mode **Evaluasi mandiri** tetap tidak membocorkan jawaban sebelum dikumpulkan. Efek suara dibuat dengan Web Audio (tanpa file).
+
+## Arena (adu antar pemain)
+
+- **Lawan bot**: 1–7 sahabat satwa (Pemula/Jago/Juara) dengan waktu jawab dan akurasi berbeda.
+- **Main bareng**: 2–8 pemain di satu HP secara bergantian (oper HP), boleh dicampur bot.
+- Atur materi (course, mata pelajaran, mata kuliah, atau topik bebas), jenjang (SD–kuliah), tingkat (sampai gaya OSN), bentuk soal (pilihan ganda, benar/salah, isian), jumlah soal, dan waktu per soal.
+- Bar adu (balapan skor) langsung, cincin waktu, poin = benar 100 + bonus kecepatan + bonus beruntun, podium juara, dan **papan peringkat** (semua / minggu ini) di perangkat.
+- Soal dibuat AI; tanpa AI tersedia paket soal contoh. **PvP online antar-HP belum tersedia** karena membutuhkan server.
+
+## Video belajar
+
+Feed vertikal ala media sosial: **Kunang Shorts** (micro-lesson 20–30 detik dengan adegan bergerak, narasi suara perangkat, dan tebak-tebakan di akhir, dibawakan Nala & sahabat satwa) dibuat AI dari course dan topik lemahmu, ditambah 8 video bawaan; plus video **YouTube** yang kamu tempel atau yang ada di materi course. Suka, simpan, bagikan, dan *Tanya Nala* langsung dari video. Ada pengingat istirahat setiap 20 video dan batas 40 video AI per hari.
+
+## Karakter tambahan
+
+Avatar: 8 **pakaian adat Nusantara** (Jawa, Sunda, Bali, Minang, Batak, Dayak, Bugis, Papua) dan 8 **sahabat satwa Indonesia** (Komodo, Orangutan, Harimau Sumatra, Gajah, Cendrawasih, Tarsius, Jalak Bali, Badak). Sahabat satwa juga menjadi lawan di Arena dan pembawa acara video.
+
 ## Peta level & Buku Materi
 
 **Learning path = peta level.** Tiap 4 topik membentuk satu wilayah bertema: Sawah Senja, Hutan Bambu, Danau Kabut, Gunung Api, Candi Bulan, Pantai Karang, Langit Purnama (berulang bila topik lebih banyak). Tiap level adalah batu bercahaya: ungu (baru), teal (sedang dipelajari), merah muda (perlu diperkuat), emas bermahkota (dikuasai), abu-abu bergembok (prasyarat belum dikuasai), dengan 1-3 bintang dari nilai mastery. Nala melayang di level yang sedang dikerjakan, jalur yang sudah dilalui menyala, dan di akhir tiap wilayah ada peti (+25 XP, +5 RP) yang terbuka bila semua topiknya dikuasai.

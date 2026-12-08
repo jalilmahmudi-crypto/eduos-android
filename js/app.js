@@ -43,6 +43,8 @@
       <div class="ava-pane" data-pane="char">
         <div class="ava-sec">Jenjang sekolah</div><div class="ava-grid">${grp('jenjang')}</div>
         <div class="ava-sec">Profesi impian</div><div class="ava-grid">${grp('profesi')}</div>
+        <div class="ava-sec">Pakaian adat Nusantara</div><div class="ava-grid">${grp('adat')}</div>
+        <div class="ava-sec">Sahabat satwa Indonesia</div><div class="ava-grid">${grp('hewan')}</div>
         <div class="ava-sec">Rambut</div><div class="chips ava-chips">${Avatars.HAIRS.map(x => `<label class="ava-chip"><input type="radio" name="avaHair" value="${x.id}" ${x.id === ch.hair ? 'checked' : ''}><span>${x.label}</span></label>`).join('')}</div>
         <div class="ava-sec">Warna kulit</div><div class="ava-skins">${Avatars.SKIN.map((c, i) => `<label><input type="radio" name="avaSkin" value="${i}" ${i === (ch.skin | 0) ? 'checked' : ''}><span style="background:${c}"></span></label>`).join('')}</div>
       </div>
@@ -154,7 +156,7 @@
     if (['splash', 'onboarding'].includes(route.name)) { celQueue.unshift(c); celOpen = false; return; }
     celOpen = true;
     let el = $('#celebrate');
-    if (!el) { el = document.createElement('div'); el.id = 'celebrate'; el.className = 'celebrate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); el.addEventListener('click', e => { if (e.target.closest('[data-cel-close]')) closeCelebration(); }); }
+    if (!el) { el = document.createElement('div'); el.id = 'celebrate'; el.className = 'cel-overlay'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); el.addEventListener('click', e => { if (e.target.closest('[data-cel-close]')) closeCelebration(); }); }
     const tones = { levelup: 'cheer', rankup: 'proud', achievement: 'happy', streak: 'cheer' };
     const art = c.type === 'levelup' ? `<div class="cel-level">${Art.mascot(120, 'cheer')}<span class="cel-lvnum">${c.level}</span></div>`
       : c.type === 'rankup' ? Art.badge(160, rankTier(c.rank))
@@ -226,7 +228,7 @@
   /* ================= Router (dengan transisi geser) ================= */
   let route = { name: 'home', p: {} };
   const stack = [];
-  const TOP = ['home', 'learn', 'tutor', 'progress', 'profile'];
+  const TOP = ['home', 'learn', 'tutor', 'arena', 'shorts'];
   let pendingAnim = null;
   function go(name, p, opts) {
     opts = opts || {};
@@ -256,9 +258,13 @@
     },
   };
   document.querySelectorAll('[data-nav]').forEach(b => b.addEventListener('click', () => go(b.dataset.nav)));
+  $('#meBtn').addEventListener('click', () => go('profile'));
 
   function render() {
     applyTheme(); updateAIPill();
+    { const mb = $('#meBtn'); if (mb) { mb.innerHTML = avatarOf(D().profile, 'sm'); mb.hidden = route.name === 'profile'; } }
+    document.body.classList.toggle('in-shorts', route.name === 'shorts');
+    window.dispatchEvent(new CustomEvent('kunang:route', { detail: route.name }));
     if (!D().profile.name && route.name !== 'onboarding' && route.name !== 'splash') route = { name: 'splash', p: {} };
     const out = (VIEWS[route.name] || VIEWS.home)(route.p) || {};
     const bare = route.name === 'splash' || route.name === 'onboarding' || out.bare;
@@ -368,7 +374,7 @@
       title: 'Beranda', noTop: true,
       html: `
       <div class="greet" style="padding-top:calc(14px + env(safe-area-inset-top))">
-        ${avatarOf(d.profile)}
+        <button class="me-home" data-act="go" data-to="profile" aria-label="Profil">${avatarOf(d.profile)}</button>
         <div class="grow"><h1>Halo, ${h(d.profile.name)}!</h1><div class="muted small">${g.restMode ? 'Istirahat dulu, ya.' : 'Ayo lanjut belajar.'}</div></div>
         <button class="icon-btn" data-act="go" data-to="calendar" aria-label="Kalender">${ICON.cal}</button>
         ${bellBtn()}
@@ -1215,36 +1221,62 @@ ${MODES[v.mode || 'bebas'].ins}`;
     if (quiz.result && quiz.view !== 'review') return celebrateView(c, t);
     if (quiz.result || quiz.grading || quiz.gradeError) return reviewView(c, t);
     const i = quiz.step, n = quiz.questions.length, q = quiz.questions[i];
+    const prac = quiz.mode === 'latihan', chk = quiz.checked && quiz.checked[i];
+    const answered = isAnswered(q, quiz.answers[i]), canCheck = prac && OBJECTIVE.includes(q.type);
+    const doneCount = quiz.questions.filter((qq, j) => prac ? (quiz.checked && quiz.checked[j]) || (!OBJECTIVE.includes(qq.type) && j < i) : j < i).length;
+    const hintTxt = { single: 'Pilih satu jawaban yang paling tepat.', multiple: 'Pilih semua jawaban yang benar.', fill: 'Ketik jawaban singkatmu.', short: 'Jelaskan dengan kalimatmu sendiri.', ordering: 'Susun ke urutan yang benar.', matching: 'Pasangkan setiap pernyataan.' }[q.type];
+    const sheet = chk ? quizSheet(q, i, chk, n) : '';
     return {
       title,
-      html: `<div class="quiz-top"><span class="timer">${ICON.clock}<span id="timer">${fmtClock(Date.now() - quiz.startedAt)}</span></span></div>
-        <div class="center"><span class="step-pill">Soal ${i + 1} / ${n}</span></div>
-        <div class="step-track">${quiz.questions.map((_, j) => `<i class="${j <= i ? 'on' : ''}"></i>`).join('')}</div>
-        <p class="muted small center">${quiz.mode === 'mandiri' ? ICO('lock', 14) + ' AI Tutor dinonaktifkan agar hasil mengukur kemampuan mandirimu.' : ICO('bulb', 14) + ' Hasil latihan tidak mengubah mastery.'}</p>
-        ${renderQuestion(q, i, null)}
-        <div class="row" style="margin-top:16px">${i > 0 ? `<button class="btn secondary" data-act="quiz-step" data-d="-1">‹</button>` : ''}
-          ${i < n - 1 ? `<button class="btn grow" data-act="quiz-step" data-d="1">Lanjut ${ICON.arrow}</button>` : `<button class="btn grow" data-act="quiz-submit">Kumpulkan Jawaban</button>`}</div>
-        ${quiz.mode === 'latihan' ? `<div class="card help-row" style="margin-top:12px" data-act="quiz-hint" data-qi="${i}">${Icons.tile('bulb', 'gold', 22)}<div class="grow"><b>Butuh bantuan?</b><div class="muted small">Minta Hint ${Math.min((quiz.hints[i] || []).length + 1, 4)} dari AI Tutor</div></div>${ICO('chevR', 18, 'muted')}</div>
-          ${(quiz.hints[i] || []).map((x, k) => `<div class="feedback small"><b>Hint ${k + 1}:</b> ${md(x)}</div>`).join('')}` : ''}`,
-      after: startTimer,
+      html: `<div class="qz-top"><div class="qz-bar"><i style="width:${Math.round(Math.max(doneCount, 0.06) / n * 100)}%"></i></div>
+          ${prac ? `<span class="qz-combo ${quiz.combo >= 2 ? 'hot' : ''}" title="Combo">${ICO('flame', 16)}<b>${quiz.combo || 0}</b></span>` : ''}
+          <span class="timer">${ICON.clock}<span id="timer">${fmtClock(Date.now() - quiz.startedAt)}</span></span></div>
+        <div class="qz-meta"><span class="step-pill">Soal ${i + 1} / ${n}</span><span class="tiny muted">${prac ? ICO('bulb', 13) + ' Latihan · tidak mengubah mastery' : ICO('lock', 13) + ' Evaluasi mandiri · tanpa bantuan'}</span></div>
+        <div class="qz-nala"><div class="qz-nala-art">${Art.mascot(58, chk ? (chk.score >= 0.99 ? 'cheer' : 'sad') : 'think')}</div><div class="speech qz-speech">${chk ? (chk.score >= 0.99 ? 'Mantap, benar!' : 'Hampir! Coba perhatikan pembahasannya.') : hintTxt}</div></div>
+        <div class="qz-q ${chk ? (chk.score >= 0.99 ? 'is-ok' : 'is-bad') : ''}" id="qzQ">${renderQuestion(q, i, chk ? { items: Object.assign([], { [i]: { score: chk.score, feedback: '' } }) } : null, !!chk)}</div>
+        ${prac && !chk ? `<div class="card help-row" style="margin-top:12px" data-act="quiz-hint" data-qi="${i}">${Icons.tile('bulb', 'gold', 22)}<div class="grow"><b>Butuh bantuan?</b><div class="muted small">Minta Hint ${Math.min((quiz.hints[i] || []).length + 1, 4)} dari AI Tutor</div></div>${ICO('chevR', 18, 'muted')}</div>
+          ${(quiz.hints[i] || []).map((x, k) => `<div class="feedback small"><b>Hint ${k + 1}:</b> ${md(x)}</div>`).join('')}` : ''}
+        <div class="qz-spacer"></div>
+        ${sheet || `<div class="qz-foot">${i > 0 && !prac ? `<button class="btn secondary" data-act="quiz-step" data-d="-1" aria-label="Soal sebelumnya">${ICO('chevL', 18)}</button>` : ''}
+          ${canCheck ? `<button class="btn grow qz-check" data-act="quiz-check" ${answered ? '' : 'disabled'}>Periksa</button>`
+            : i < n - 1 ? `<button class="btn grow" data-act="quiz-step" data-d="1">${prac && !answered ? 'Lewati' : 'Lanjut'} ${ICON.arrow}</button>` : `<button class="btn grow" data-act="quiz-submit">Kumpulkan Jawaban</button>`}</div>`}`,
+      after() { startTimer(); quizMath(); },
     };
   };
+  const OBJECTIVE = ['single', 'multiple', 'fill', 'ordering', 'matching'];
+  /** Markdown + rumus untuk soal; KaTeX dimuat saat pertama dibutuhkan lalu tampilan dirender ulang. */
+  const qmd = x => ChatKit.blocks(String(x == null ? '' : x));
+  function quizMath() { if (!window.katex && quiz && JSON.stringify(quiz.questions || []).includes('$')) ChatKit.loadKatex().then(() => { if (route.name === 'quiz') { pendingAnim = null; render(); } }).catch(() => {}); }
+  function quizCheckState() { const b = document.querySelector('.qz-check'); if (b && quiz) b.disabled = !isAnswered(quiz.questions[quiz.step], quiz.answers[quiz.step]); }
+  function isAnswered(q, a) { if (q.type === 'ordering') return true; if (Array.isArray(a)) return q.type === 'matching' ? a.every(x => x !== '') : a.length > 0; return a !== '' && a != null; }
+  const PRAISE = ['Mantap!', 'Keren!', 'Tepat sekali!', 'Luar biasa!', 'Cerdas!', 'Hebat!'], NUDGE = ['Hampir!', 'Belum tepat', 'Tidak apa-apa, ayo coba lagi', 'Pelan-pelan ya'];
+  function quizSheet(q, i, chk, n) {
+    const ok = chk.score >= 0.99, last = i >= n - 1;
+    const key = q.type === 'single' ? (q.options || [])[q.answer] : q.type === 'multiple' ? (q.answer || []).map(j => (q.options || [])[j]).join(', ') : q.type === 'fill' ? q.answer : q.type === 'ordering' ? (q.items || []).join(' → ') : q.type === 'matching' ? q.left.map((l, j) => l + ' = ' + q.right[j]).join('; ') : '';
+    return `<div class="qz-sheet ${ok ? 'ok' : 'bad'}" role="status">
+      <div class="qz-sheet-h">${ICO(ok ? 'checkCircle' : 'xCircle', 26)}<b>${ok ? PRAISE[(i * 7) % PRAISE.length] : NUDGE[(i * 3) % NUDGE.length]}</b>${ok && chk.combo >= 2 ? `<span class="qz-xp">${ICO('flame', 14)} Combo x${chk.combo}</span>` : ''}</div>
+      ${!ok && key ? `<div class="qz-key"><span>Jawaban benar:</span> ${ChatKit.inline(String(key))}</div>` : ''}
+      ${q.explanation ? `<div class="qz-exp">${qmd(q.explanation)}</div>` : ''}
+      <button class="btn block qz-next ${ok ? '' : 'bad'}" data-act="${last ? 'quiz-submit' : 'quiz-next'}">${last ? 'Lihat hasil' : 'Lanjut'} ${ICON.arrow}</button>
+    </div>`;
+  }
 
   function celebrateView(c, t) {
     const r = quiz.result, great = r.score >= 85, ok = r.score >= 60;
     const head = great ? 'Hebat!' : ok ? 'Bagus!' : 'Terus Berlatih!';
     const sub = great ? 'Pemahamanmu sudah kuat.' : ok ? 'Sedikit lagi menuju penguasaan.' : 'Setiap kesalahan adalah petunjuk. Ayo perbaiki!';
     const dM = r.mastery ? (r.mastery.after - (r.mastery.before ?? 0)) : null;
-    const colors = ['#ffc93c', '#38e1ff', '#ff5f7e', '#7b5cff', '#3ee08f'];
+    const colors = ['#ffc83d', '#d8ff6a', '#2ed3a0', '#7b5cff', '#ff8fb1'];
     const confetti = great || ok ? `<div class="confetti">${Array.from({ length: 26 }, (_, k) => `<i style="left:${(k * 37) % 100}%;background:${colors[k % 5]};animation-delay:${(k % 7) * 0.12}s"></i>`).join('')}</div>` : '';
     const first = (r.diagnosis && r.diagnosis.summary) || (quiz.questions.find(q => q.explanation) || {}).explanation || '';
     const ns = Engine.nextStep(c, t);
     return {
       title: 'Hasil', bare: false,
-      after() { if (!quiz._burst) { quiz._burst = 1; setTimeout(() => FX.burst(innerWidth / 2, 240, '+' + r.xp + ' XP'), 350); } },
+      after() { if (!quiz._burst) { quiz._burst = 1; FX.sfx(great ? 'win' : ok ? 'correct' : 'whoosh'); setTimeout(() => FX.burst(innerWidth / 2, 240, '+' + r.xp + ' XP'), 350); } },
       html: `<div class="celebrate">${confetti}
         <div class="row" style="justify-content:center;align-items:flex-end;gap:0"><div class="badge-wrap float">${Art.badge(140, great ? 4 : ok ? 2 : 0)}</div><div style="margin-left:-34px">${Art.mascot(80, ok ? 'cheer' : 'think')}</div></div>
-        <h1>${head}</h1><p>${sub}</p><div style="font-size:40px;font-weight:800">${r.score}%</div></div>
+        <h1>${head}</h1><p>${sub}</p><div class="qz-score">${r.score}%</div></div>
+        <div class="qz-stats"><span>${ICO('checkCircle', 16)} <b>${r.items.filter(x => x.score >= 0.99).length}/${r.items.length}</b> benar</span>${quiz.bestCombo ? `<span>${ICO('flame', 16)} combo terbaik <b>${quiz.bestCombo}</b></span>` : ''}<span>${ICO('clock', 16)} <b>${fmtClock((quiz.endedAt || Date.now()) - quiz.startedAt).replace(/^00:/, '')}</b></span></div>
         ${first ? `<div class="card" style="margin-top:12px"><b>Penjelasan</b><div class="small muted" style="margin-top:4px">${md(first)}</div></div>` : ''}
         <div class="grid3" style="margin-top:10px">
           <div class="card reward"><div class="ic t-gold">${ICO('star', 28)}</div><b>+${r.xp} XP</b><span class="tiny muted">pengalaman</span></div>
@@ -1273,25 +1305,25 @@ ${MODES[v.mode || 'bebas'].ins}`;
     };
   }
 
-  function renderQuestion(q, i, r) {
+  function renderQuestion(q, i, r, inline) {
     const a = quiz.answers[i], res = r && r.items[i], dis = r || quiz.grading ? 'disabled' : '';
     let body = '';
     if (q.type === 'single' || q.type === 'multiple') {
       body = (q.options || []).map((o, j) => {
         const checked = q.type === 'single' ? a !== '' && Number(a) === j : (a || []).includes(j);
         const isKey = q.type === 'single' ? q.answer === j : (q.answer || []).includes(j);
-        return `<label class="opt ${r ? (isKey ? 'correct' : checked ? 'wrong' : '') : ''}"><input type="${q.type === 'single' ? 'radio' : 'checkbox'}" name="q${i}" data-qi="${i}" data-opt="${j}" ${checked ? 'checked' : ''} ${dis}><span>${h(o)}</span></label>`;
+        return `<label class="opt ${r ? (isKey ? 'correct' : checked ? 'wrong' : '') : ''} ${checked ? 'picked' : ''}"><input type="${q.type === 'single' ? 'radio' : 'checkbox'}" name="q${i}" data-qi="${i}" data-opt="${j}" ${checked ? 'checked' : ''} ${dis}><em class="opt-key">${'ABCDEFGH'[j] || j + 1}</em><span>${ChatKit.inline(String(o))}</span></label>`;
       }).join('');
     } else if (q.type === 'fill') body = `<input style="margin-top:10px" data-qi="${i}" data-text value="${h(a)}" ${dis} placeholder="Jawaban">`;
     else if (q.type === 'short') body = `<textarea style="margin-top:10px" data-qi="${i}" data-text ${dis} placeholder="Tuliskan jawabanmu di sini…">${h(a)}</textarea>`;
     else if (q.type === 'ordering') body = (a || []).map((it, j) => `<div class="order-item"><b>${j + 1}.</b><span>${h(it)}</span>${dis ? '' : `<button type="button" class="btn small secondary" data-act="ord" data-qi="${i}" data-j="${j}" data-d="-1" aria-label="Naikkan">${ICO('chevU', 16)}</button><button type="button" class="btn small secondary" data-act="ord" data-qi="${i}" data-j="${j}" data-d="1" aria-label="Turunkan">${ICO('chevD', 16)}</button>`}</div>`).join('');
     else if (q.type === 'matching') body = q.left.map((l, j) => `<div class="order-item"><span>${h(l)}</span><select data-qi="${i}" data-match="${j}" ${dis} style="width:50%"><option value="">— pilih —</option>${quiz.rightShuffled[i].map(rv => `<option ${a[j] === rv ? 'selected' : ''}>${h(rv)}</option>`).join('')}</select></div>`).join('');
     let fb = '';
-    if (res) {
+    if (res && !inline) {
       const ok = res.score >= 0.99, keyText = q.type === 'fill' || q.type === 'short' ? q.answer : q.type === 'ordering' ? q.items.join(' → ') : q.type === 'matching' ? q.left.map((l, j) => l + ' = ' + q.right[j]).join('; ') : '';
       fb = `<div class="feedback ${ok ? 'good' : 'bad'}"><b class="fb-h">${ok ? ICO('checkCircle', 16) + ' Benar' : res.score > 0 ? ICO('half', 16) + ' Sebagian benar (' + Math.round(res.score * 100) + '%)' : ICO('xCircle', 16) + ' Belum tepat'}</b>${res.feedback ? '<br>' + h(res.feedback) : ''}${!ok && keyText ? '<br><span class="muted">Kunci/contoh: ' + h(keyText) + '</span>' : ''}${q.explanation ? '<br><span class="muted">' + h(q.explanation) + '</span>' : ''}</div>`;
     }
-    return `<div class="q-card"><div class="row between"><span class="tiny muted">${QTYPES[q.type]}</span>${q.skill ? `<span class="tiny muted">${h(q.skill)}</span>` : ''}</div><div style="margin-top:6px;font-weight:600">${md(q.prompt)}</div></div>${body}${fb}`;
+    return `<div class="q-card"><div class="row between"><span class="tiny muted">${QTYPES[q.type]}</span>${q.skill ? `<span class="tiny muted">${h(q.skill)}</span>` : ''}</div><div style="margin-top:6px;font-weight:600">${qmd(q.prompt)}</div></div>${body}${fb}`;
   }
 
   async function submitQuiz() {
@@ -1331,7 +1363,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
     Store.log('assessment', { courseId: c.id, topicId: t.id, topicTitle: t.title, score, mode: quiz.mode });
     Engine.award(xp, rp, 'Evaluasi ' + t.title);
     if (quiz.mode === 'mandiri') Engine.autoCompleteQuests({ type: 'assessment', topicId: t.id });
-    quiz.grading = false; quiz.view = 'celebrate'; quiz.result = { score, items, diagnosis, mastery, xp, rp };
+    quiz.grading = false; quiz.endedAt = Date.now(); quiz.view = 'celebrate'; quiz.result = { score, items, diagnosis, mastery, xp, rp };
     render(); window.scrollTo(0, 0);
     const got = Engine.checkAchievements(); got.forEach(g => Notify.push({ title: 'Achievement baru: ' + g.title, body: g.desc, kind: 'achievement', link: 'portfolio' }));
   }
@@ -1466,7 +1498,10 @@ ${MODES[v.mode || 'bebas'].ins}`;
   };
 
   /* ================= Profile ================= */
-  VIEWS.profile = () => {
+  VIEWS.profile = (rp) => {
+    rp = rp || {};
+    const ptabs = t => `<div class="tabs prof-tabs"><button class="tab ${t === 'profil' ? 'active' : ''}" data-act="prof-tab" data-tab="profil">${ICO('user', 15)} Profil</button><button class="tab ${t === 'progres' ? 'active' : ''}" data-act="prof-tab" data-tab="progres">${ICO('bars', 15)} Progres</button></div>`;
+    if (rp.tab === 'progres') { const pv = VIEWS.progress(rp); return Object.assign({}, pv, { title: 'Profil', html: ptabs('progres') + pv.html }); }
     const p = D().profile, g = D().game, lp = Engine.levelProgress(g.xp), rk = Engine.rank(g.rp), s = Engine.streakInfo();
     const mand = D().assessments.filter(a => a.mode === 'mandiri');
     const studied = D().courses.reduce((n, c) => n + c.topics.filter(t => t.studied || t.mastery != null).length, 0);
@@ -1475,7 +1510,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
     const quotes = ['Terus belajar, karena ilmu adalah kunci masa depan!', 'Sedikit demi sedikit, lama-lama menjadi bukit.', 'Kesalahan hari ini adalah pelajaran untuk besok.', 'Yang penting bukan cepat, tapi konsisten.'];
     return {
       title: 'Profil',
-      html: `<div class="profile-head">${avatarOf(p, 'lg')}<div class="grow"><h1>${h(p.name)}</h1><div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip warn">${ICO('starFill', 12)} Lv.${lp.level}</span><span class="chip accent">${h(rk.rank.name)}</span></div><div class="muted small" style="margin-top:4px">${h(p.goal || 'Belum ada target')}</div></div>
+      html: `${ptabs('profil')}<div class="profile-head">${avatarOf(p, 'lg')}<div class="grow"><h1>${h(p.name)}</h1><div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip warn">${ICO('starFill', 12)} Lv.${lp.level}</span><span class="chip accent">${h(rk.rank.name)}</span></div><div class="muted small" style="margin-top:4px">${h(p.goal || 'Belum ada target')}</div></div>
           <button class="icon-btn" data-act="go" data-to="editProfile" aria-label="Ubah profil">${ICON.gear}</button></div>
         <div class="grid2" style="margin-top:14px">
           <div class="card row clickable" data-act="go" data-to="quests"><div>${Art.badge(44, rankTier(rk.rank.name))}</div><div><div class="tiny muted">Rank</div><b>${rk.rank.name}</b></div></div>
@@ -1917,6 +1952,23 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'quiz-setup': closeModal(); if (aiGuard()) quizSetupModal(c, t); break;
       case 'quiz-from-select': { const tt = Store.topic(c, $('#quizTopic').value); if (tt && aiGuard()) quizSetupModal(c, tt); break; }
       case 'remedial': if (aiGuard()) { Store.log('recovery', { courseId: c.id, topicId: t.id, topicTitle: t.title }); generateQuiz(c, t, { mode: 'latihan', difficulty: 'mudah', n: 5, types: ['single', 'fill', 'short', 'ordering'] }); } break;
+      case 'quiz-check': {
+        if (!quiz || quiz.result) break;
+        const i = quiz.step, q = quiz.questions[i];
+        if (!isAnswered(q, quiz.answers[i])) break;
+        quiz.checked = quiz.checked || {};
+        const sc = Engine.gradeObjective(q, quiz.answers[i]), ok = sc >= 0.99;
+        quiz.combo = ok ? (quiz.combo || 0) + 1 : 0; quiz.bestCombo = Math.max(quiz.bestCombo || 0, quiz.combo);
+        quiz.checked[i] = { score: sc, combo: quiz.combo };
+        pendingAnim = null; render();
+        FX.sfx(ok ? (quiz.combo >= 3 ? 'combo' : 'correct') : 'wrong');
+        if (navigator.vibrate) navigator.vibrate(ok ? 20 : [40, 40, 60]);
+        const box = $('#qzQ');
+        if (ok) { const r0 = box.getBoundingClientRect(); FX.burst(r0.left + r0.width / 2, r0.top + 40, quiz.combo >= 2 ? 'Combo x' + quiz.combo : 'Benar!'); }
+        else box.classList.add('shake');
+        break;
+      }
+      case 'quiz-next': if (quiz) { quiz.step = Math.min(quiz.questions.length - 1, quiz.step + 1); pendingAnim = 'left'; FX.sfx('whoosh'); render(); window.scrollTo(0, 0); } break;
       case 'quiz-step': quiz.step = Math.max(0, Math.min(quiz.questions.length - 1, quiz.step + Number(ds.d))); pendingAnim = Number(ds.d) > 0 ? 'left' : 'right'; render(); window.scrollTo(0, 0); break;
       case 'quiz-submit': {
         const empty = quiz.answers.filter(x => x === '' || (Array.isArray(x) && !x.length) || (Array.isArray(x) && x.every(v => v === ''))).length;
@@ -1933,7 +1985,8 @@ ${MODES[v.mode || 'bebas'].ins}`;
       }
       case 'quest-done': { const q = Engine.quests().find(x => x.id === ds.id); if (q && Engine.completeQuest(q)) toast('+' + q.xp + ' XP'); render(); break; }
       case 'toggle-rest': { const g = D().game; g.restMode = !g.restMode; Store.save(); render(); toast(g.restMode ? 'Mode istirahat aktif. Semoga cepat pulih.' : 'Selamat datang kembali!'); break; }
-      case 'period': go('progress', { period: ds.p }, { replace: true }); break;
+      case 'prof-tab': go('profile', { tab: ds.tab }, { replace: true, dir: ds.tab === 'progres' ? 'left' : 'right' }); break;
+      case 'period': go(route.name === 'profile' ? 'profile' : 'progress', { tab: 'progres', period: ds.p }, { replace: true, dir: 'soft' }); break;
       case 'ai-insight': {
         if (!aiGuard()) break;
         const out = $('#insightOut'); out.innerHTML = '<div class="typing" style="margin-top:8px">Menganalisis data<span class="dots"></span></div>';
@@ -2004,7 +2057,10 @@ ${MODES[v.mode || 'bebas'].ins}`;
       if (el.dataset.opt != null) {
         const j = Number(el.dataset.opt);
         if (q.type === 'single') quiz.answers[i] = j; else { const s = new Set(quiz.answers[i]); el.checked ? s.add(j) : s.delete(j); quiz.answers[i] = [...s]; }
+        document.querySelectorAll(`input[name="q${i}"]`).forEach(x => x.closest('.opt').classList.toggle('picked', x.checked));
+        FX.sfx('tap');
       } else if (el.dataset.match != null) quiz.answers[i][Number(el.dataset.match)] = el.value;
+      quizCheckState();
     }
     if (el.dataset.actChange === 'import' && el.files[0]) {
       try { Store.importJSON(await el.files[0].text()); toast('Data diimpor'); go('home'); } catch (err) { toast('File tidak valid'); }
@@ -2012,7 +2068,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
   });
   document.addEventListener('input', e => {
     const el = e.target;
-    if (el.dataset.qi != null && el.dataset.text != null && quiz && !quiz.result) quiz.answers[Number(el.dataset.qi)] = el.value;
+    if (el.dataset.qi != null && el.dataset.text != null && quiz && !quiz.result) { quiz.answers[Number(el.dataset.qi)] = el.value; quizCheckState(); }
     if (el.matches('.chat-input textarea, #chatInput')) { el.style.height = 'auto'; el.style.height = Math.min(140, el.scrollHeight) + 'px'; }
   });
   document.addEventListener('keydown', e => {
@@ -2094,6 +2150,8 @@ ${MODES[v.mode || 'bebas'].ins}`;
   });
   FX.swipeTabs(view, () => TOP.indexOf(route.name), (i, dir) => { if (i >= 0 && i < TOP.length) go(TOP[i], {}, { dir }); });
   addEventListener('resize', () => FX.navIndicator($('#bottomNav')));
+  /** Dipakai modul fitur terpisah (js/arena.js, js/shorts.js). */
+  window.KUI = { VIEWS, go, render: () => render(), h, md, ICO, toast, modal, closeModal, aiGuard, aiErr, avatarOf, D, courseContext, learnerProfile, celebrate, get route() { return route; }, set pendingAnim(v) { pendingAnim = v; } };
   Icons.hydrate();
   // Tinggi bar bawah nyata → --nav-h (composer chat & ruang bawah halaman mengikuti).
   (() => {

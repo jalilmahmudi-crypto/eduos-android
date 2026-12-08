@@ -124,5 +124,26 @@
   document.addEventListener('pointerdown', ripple);
   document.addEventListener('pointermove', tilt);
 
-  window.FX = { enter, reveal, countUp, swipeTabs, navIndicator, burst, sheetDrag, parallax, reduce };
+  /* ---------- Efek suara game (Web Audio, tanpa file) ---------- */
+  let ac = null;
+  function sfx(kind) {
+    try {
+      const st = window.Store && Store.data.settings; if (st && st.sfx === false) return;
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      if (ac.state === 'suspended') ac.resume();
+      const t0 = ac.currentTime;
+      const note = (f, at, dur, type, vol) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0 + at); g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(vol || 0.18, t0 + at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur); o.connect(g).connect(ac.destination); o.start(t0 + at); o.stop(t0 + at + dur + 0.02); };
+      const P = {
+        tap: () => note(660, 0, 0.07, 'triangle', 0.08),
+        correct: () => { note(784, 0, 0.12, 'sine'); note(988, 0.09, 0.12, 'sine'); note(1319, 0.18, 0.22, 'sine', 0.2); },
+        wrong: () => { note(220, 0, 0.18, 'sawtooth', 0.09); note(165, 0.12, 0.26, 'sawtooth', 0.08); },
+        combo: () => [660, 880, 1100, 1320].forEach((f, i) => note(f, i * 0.06, 0.12, 'triangle', 0.12)),
+        win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * 0.1, 0.25, 'sine', 0.16)),
+        tick: () => note(1200, 0, 0.04, 'square', 0.04),
+        whoosh: () => note(400, 0, 0.12, 'triangle', 0.05),
+      };
+      (P[kind] || P.tap)();
+    } catch (e) { /* audio tidak tersedia */ }
+  }
+  window.FX = { enter, reveal, countUp, swipeTabs, navIndicator, burst, sheetDrag, parallax, reduce, sfx };
 })();
