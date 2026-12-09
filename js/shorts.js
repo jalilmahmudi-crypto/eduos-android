@@ -386,6 +386,20 @@
       } catch (err) { btn.disabled = false; btn.textContent = 'Unggah ke feed'; K.toast('Gagal menyimpan video: ' + (err.message || 'penyimpanan penuh'), 5000); }
     }
   });
+  // Navigasi keyboard di laptop saat menonton video pendek.
+  document.addEventListener('keydown', e => {
+    if (K.route.name !== 'shorts') return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return;
+    const modal = document.getElementById('modal');
+    if (modal && !modal.hidden) return;
+    const sec = document.querySelector(`.sv-item[data-i="${active}"]`);
+    if (e.key === 'ArrowDown' && sec && sec.nextElementSibling) { e.preventDefault(); sec.nextElementSibling.scrollIntoView({ behavior: 'smooth' }); }
+    else if (e.key === 'ArrowUp' && sec && sec.previousElementSibling) { e.preventDefault(); sec.previousElementSibling.scrollIntoView({ behavior: 'smooth' }); }
+    else if (e.key === 'ArrowRight' && sec) { const b = sec.querySelector('.sv-tapR'); b && b.click(); }
+    else if (e.key === 'ArrowLeft' && sec) { const b = sec.querySelector('.sv-tapL'); b && b.click(); }
+    else if (e.key === ' ' && sec) { e.preventDefault(); const st = sec.querySelector('.sv-stage') || sec; st.click(); }
+  });
+
   // Keluar dari halaman video: hentikan pemutaran dan catat tontonan terakhir.
   window.addEventListener('kunang:route', e => { if (e.detail !== 'shorts' && active !== -1) { finishWatch(); stopAll(); active = -1; if (io) io.disconnect(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(sceneTimer); if (window.speechSynthesis) speechSynthesis.cancel(); document.querySelectorAll('.sv-video').forEach(v => v.pause()); } });

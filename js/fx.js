@@ -33,7 +33,7 @@
     root.querySelectorAll('[data-count]').forEach(el => {
       const to = Number(el.dataset.count), suffix = el.dataset.suffix || '', t0 = performance.now(), dur = 900;
       if (!isFinite(to) || reduce()) { el.textContent = (isFinite(to) ? to.toLocaleString('id-ID') : el.dataset.count) + suffix; return; }
-      const step = t => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('id-ID') + suffix; if (p < 1) requestAnimationFrame(step); };
+      const step = t => { const p = Math.max(0, Math.min(1, (t - t0) / dur)), e = 1 - Math.pow(1 - p, 3); el.textContent = Math.round(to * e).toLocaleString('id-ID') + suffix; if (p < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
   }

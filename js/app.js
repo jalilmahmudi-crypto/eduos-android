@@ -35,12 +35,13 @@
     const ch = Object.assign({ role: 'sma', hair: 'short', skin: 0 }, p.avatarChar || {});
     const mode = p.avatarMode || (p.photo ? 'photo' : p.avatarChar ? 'char' : (p.name ? 'initials' : 'char'));
     const bg = Icons.AVATARS.includes(cur) ? cur : Icons.AVATARS[0];
-    const roleBtn = r => `<label class="ava-role" title="${r.label}"><input type="radio" name="avaRole" value="${r.id}" ${r.id === ch.role ? 'checked' : ''}><span class="avatar md av-${bg} has-char">${Avatars.svg({ role: r.id, hair: ch.hair, skin: ch.skin })}</span><small>${r.label}</small></label>`;
+    const roleBtn = r => `<label class="ava-role" title="${r.label}"><input type="radio" name="avaRole" value="${r.id}" ${r.id === ch.role ? 'checked' : ''}><span class="avatar md av-${bg} has-char">${AvaStyles.render({ role: r.id, hair: ch.hair, skin: ch.skin }, p.avatarStyle || 'kartun')}</span><small>${r.label}</small></label>`;
     const grp = g => Avatars.ROLES.filter(r => r.group === g).map(roleBtn).join('');
     return `<div class="ava-editor" data-name="${h(name || '')}">
-      <div class="ava-top"><div class="ava-preview" id="avaPreview">${Icons.avatar(Object.assign({}, p, { name, avatar: bg, avatarMode: mode, avatarChar: ch }), 'xl')}</div>
+      <div class="ava-top"><div class="ava-preview" id="avaPreview">${AvaStyles.framed(Object.assign({}, p, { name, avatar: bg, avatarMode: mode, avatarChar: ch }), 'xl')}</div>
         <div class="ava-mode">${[['char', 'Karakter'], ['photo', 'Foto'], ['initials', 'Inisial']].map(([k, l]) => `<label><input type="radio" name="avatarMode" value="${k}" ${k === mode ? 'checked' : ''}><span>${l}</span></label>`).join('')}</div></div>
       <div class="ava-pane" data-pane="char">
+        <div class="ava-sec">Gaya gambar</div><div class="ava-styles">${AvaStyles.STYLES.map(st => `<label class="ava-style"><input type="radio" name="avaStyle" value="${st.id}" ${(p.avatarStyle || 'kartun') === st.id ? 'checked' : ''}><span class="avatar md av-${bg} has-char st-${st.id}">${AvaStyles.render(ch, st.id)}</span><small>${st.label}</small></label>`).join('')}</div>
         <div class="ava-sec">Jenjang sekolah</div><div class="ava-grid">${grp('jenjang')}</div>
         <div class="ava-sec">Profesi impian</div><div class="ava-grid">${grp('profesi')}</div>
         <div class="ava-sec">Pakaian adat Nusantara</div><div class="ava-grid">${grp('adat')}</div>
@@ -57,24 +58,35 @@
       <div class="ava-pane" data-pane="initials"><div class="muted tiny">Inisial nama di atas warna latar pilihanmu.</div></div>
       <div class="ava-sec">Warna latar</div>
       <div class="av-pick">${Icons.AVATARS.map(a => `<label title="${a}"><input type="radio" name="avatar" value="${a}" ${a === bg ? 'checked' : ''}><span class="avatar sm av-${a}"></span></label>`).join('')}</div>
+      <div class="ava-sec">Motif latar</div>
+      <div class="ava-pats">${AvaStyles.PATTERNS.map(x => `<label title="${x.label}"><input type="radio" name="avaPat" value="${x.id}" ${(p.avatarPat || 'none') === x.id ? 'checked' : ''}><span class="avatar sm av-${bg} ${x.id !== 'none' ? 'pat-' + x.id : ''}"></span><small>${x.label}</small></label>`).join('')}</div>
+      <div class="ava-sec">Bingkai</div>
+      <div class="ava-frames">${AvaStyles.FRAMES.map(fr => { const ok = AvaStyles.unlocked(fr.id); return `<label class="${ok ? '' : 'locked'}" title="${fr.label}${ok ? '' : ' — ' + fr.how}"><input type="radio" name="avaFrame" value="${fr.id}" ${(p.avatarFrame || 'none') === fr.id ? 'checked' : ''} ${ok ? '' : 'disabled'}><span class="ava-fr-prev"><span class="avatar sm av-${bg}"></span>${fr.id !== 'none' ? AvaStyles.frameSVG(fr.id) : ''}${ok ? '' : `<em>${ICO('lock', 12)}</em>`}</span><small>${ok ? fr.label : fr.how}</small></label>`; }).join('')}</div>
+      <div class="ava-sec">Sampul profil</div>
+      <div class="ava-covers">${AvaStyles.COVERS.map(cv => { const c0 = AvaStyles.coverHTML(cv); return `<label title="${h(c0.name)}"><input type="radio" name="cover" value="${cv}" ${(p.cover || 'langit') === cv ? 'checked' : ''}><span class="cv-prev" style="${c0.style}">${c0.deco}</span><small>${h(c0.name)}</small></label>`; }).join('')}</div>
     </div>`;
   }
   /** Ambil pilihan avatar dari form (dipakai editor & saat menyimpan). */
   function readAvatarForm(f) {
     const g = n => { const el = f.querySelector(`[name="${n}"]:checked`) || f.querySelector(`[name="${n}"]`); return el ? el.value : ''; };
     const mode = g('avatarMode') || 'char';
-    return { avatar: g('avatar') || Icons.AVATARS[0], avatarMode: mode, avatarChar: { role: g('avaRole') || 'sma', hair: g('avaHair') || 'short', skin: Number(g('avaSkin')) || 0 }, photo: g('photo') || '' };
+    return { avatar: g('avatar') || Icons.AVATARS[0], avatarMode: mode, avatarChar: { role: g('avaRole') || 'sma', hair: g('avaHair') || 'short', skin: Number(g('avaSkin')) || 0 }, photo: g('photo') || '', avatarStyle: g('avaStyle') || 'kartun', avatarPat: g('avaPat') || 'none', avatarFrame: g('avaFrame') || 'none', cover: g('cover') || 'langit' };
   }
   function bindAvatarPicker() {
     const ed = view.querySelector('.ava-editor'); if (!ed) return;
     const f = ed.closest('form'), nameEl = f.querySelector('input[name=name]');
     const panes = () => { const m = readAvatarForm(f).avatarMode; ed.querySelectorAll('.ava-pane').forEach(p => { p.hidden = p.dataset.pane !== m; }); };
-    const preview = () => { const a = readAvatarForm(f); $('#avaPreview').innerHTML = Icons.avatar(Object.assign(a, { name: nameEl ? nameEl.value : '' }), 'xl'); };
-    const thumbs = () => { const a = readAvatarForm(f); ed.querySelectorAll('.ava-role').forEach(l => { const r = l.querySelector('input').value; l.querySelector('.avatar').className = `avatar md av-${a.avatar} has-char`; l.querySelector('.avatar').innerHTML = Avatars.svg({ role: r, hair: a.avatarChar.hair, skin: a.avatarChar.skin }); }); };
+    const preview = () => { const a = readAvatarForm(f); $('#avaPreview').innerHTML = AvaStyles.framed(Object.assign(a, { name: nameEl ? nameEl.value : '' }), 'xl'); };
+    const thumbs = () => {
+      const a = readAvatarForm(f);
+      ed.querySelectorAll('.ava-role').forEach(l => { const r = l.querySelector('input').value, av = l.querySelector('.avatar'); av.className = `avatar md av-${a.avatar} has-char st-${a.avatarStyle}`; av.innerHTML = AvaStyles.render({ role: r, hair: a.avatarChar.hair, skin: a.avatarChar.skin }, a.avatarStyle); });
+      ed.querySelectorAll('.ava-style').forEach(l => { const st = l.querySelector('input').value, av = l.querySelector('.avatar'); av.className = `avatar md av-${a.avatar} has-char st-${st}`; av.innerHTML = AvaStyles.render(a.avatarChar, st); });
+      ed.querySelectorAll('.ava-pats .avatar, .ava-fr-prev .avatar').forEach(av => { av.className = av.className.replace(/av-[a-z]+/, 'av-' + a.avatar); });
+    };
     ed.addEventListener('change', e => {
       const n = e.target.name;
-      if (n === 'avaHair' || n === 'avaSkin' || n === 'avatar') thumbs();
-      if (n === 'avaRole' || n === 'avaHair' || n === 'avaSkin') { const m = ed.querySelector('[name=avatarMode][value=char]'); if (m) m.checked = true; }
+      if (['avaHair', 'avaSkin', 'avatar', 'avaRole', 'avaStyle'].includes(n)) thumbs();
+      if (n === 'avaRole' || n === 'avaHair' || n === 'avaSkin' || n === 'avaStyle') { const m = ed.querySelector('[name=avatarMode][value=char]'); if (m) m.checked = true; }
       if (e.target.id !== 'avaFile') { panes(); preview(); }
     });
     if (nameEl) nameEl.addEventListener('input', preview);
@@ -195,6 +207,8 @@
   function bellBtn() { const n = Notify.unread(); return `<button class="icon-btn bell" data-act="go" data-to="notifications" aria-label="Notifikasi">${ICON.bell}${n ? `<span class="count">${n > 9 ? '9+' : n}</span>` : ''}</button>`; }
   function updateBell(ring) {
     const n = Notify.unread();
+    const sb = $('#sideNotifBadge');
+    if (sb) { sb.hidden = !n; sb.textContent = n > 9 ? '9+' : String(n || ''); }
     document.querySelectorAll('.bell').forEach(el => {
       let c = el.querySelector('.count');
       if (!n) { if (c) c.remove(); } else { if (!c) { c = document.createElement('span'); c.className = 'count'; el.appendChild(c); } c.textContent = n > 9 ? '9+' : n; }
@@ -211,10 +225,16 @@
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   function updateAIPill() {
-    const p = $('#aiPill'), c = AI.cfg();
-    if (AI.ready()) { p.innerHTML = '<i class="live-dot"></i>' + h(AI.modelOf(c)); p.classList.add('on'); } else { p.textContent = 'AI: off'; p.classList.remove('on'); }
+    const c = AI.cfg();
+    const on = AI.ready();
+    ['#aiPill', '#sideAiBtn'].forEach(sel => {
+      const p = $(sel); if (!p) return;
+      if (on) { p.innerHTML = '<i class="live-dot"></i>' + h(AI.modelOf(c)); p.classList.add('on'); }
+      else { p.textContent = 'AI: off'; p.classList.remove('on'); }
+    });
   }
   $('#aiPill').addEventListener('click', () => go('aiSettings'));
+  if ($('#sideAiBtn')) $('#sideAiBtn').addEventListener('click', () => go('aiSettings'));
 
   function aiGuard() {
     if (AI.ready()) return true;
@@ -263,17 +283,30 @@
   function render() {
     applyTheme(); updateAIPill();
     { const mb = $('#meBtn'); if (mb) { mb.innerHTML = avatarOf(D().profile, 'sm'); mb.hidden = route.name === 'profile'; } }
+    {
+      const sm = $('#sideMeBtn'), sl = $('#sideLogo');
+      if (sl && !sl.innerHTML) sl.innerHTML = Art.logo(36);
+      if (sm && D().profile.name) {
+        const lp = Engine.levelProgress(D().game.xp), rk = Engine.rank(D().game.rp);
+        sm.innerHTML = `${avatarOf(D().profile, 'sm')}<div class="sn-me-info"><b>${h(D().profile.name)}</b><small>Lv.${lp.level} · ${h(rk.rank.name)}</small></div>`;
+        sm.classList.toggle('active', route.name === 'profile');
+      }
+      const snb = $('#sideNotifBadge'), un = Notify.unread();
+      if (snb) { snb.hidden = !un; snb.textContent = un > 9 ? '9+' : String(un || ''); }
+    }
     document.body.classList.toggle('in-shorts', route.name === 'shorts');
     window.dispatchEvent(new CustomEvent('kunang:route', { detail: route.name }));
     if (!D().profile.name && route.name !== 'onboarding' && route.name !== 'splash') route = { name: 'splash', p: {} };
     const out = (VIEWS[route.name] || VIEWS.home)(route.p) || {};
     const bare = route.name === 'splash' || route.name === 'onboarding' || out.bare;
+    document.body.classList.toggle('is-bare', !!bare);
     $('#topbar').classList.toggle('hidden', !!out.noTop || route.name === 'splash');
     $('#topTitle').textContent = out.title || 'Kunang';
     $('#backBtn').hidden = TOP.includes(route.name) || route.name === 'splash';
     $('#bottomNav').style.display = bare ? 'none' : '';
     const navKey = { course: 'learn', topic: 'learn', quiz: 'learn', recovery: 'progress', quests: 'home', calendar: 'home', notifications: 'home', aiSettings: 'profile', aiAccess: 'profile', portfolio: 'profile', editProfile: 'profile' }[route.name] || route.name;
     document.querySelectorAll('[data-nav]').forEach(b => b.classList.toggle('active', b.dataset.nav === navKey));
+    document.querySelectorAll('.side-nav [data-to]').forEach(b => b.classList.toggle('active', b.dataset.to === route.name));
     document.body.classList.toggle('wide-chat', route.name === 'tutor' && innerWidth >= 960);
     document.body.classList.toggle('in-chat', route.name === 'tutor');
     view.innerHTML = out.html || '';
@@ -289,11 +322,18 @@
 
   VIEWS.splash = () => ({
     html: `<div class="splash">
-      <div><div class="float" style="display:inline-block">${Art.logo(96)}</div>
-        <div class="logo">Kunang</div><div class="tagline">Belajar sampai menyala</div>
-        <p class="muted" style="margin-top:14px">Kenalan dengan Nala, kunang-kunang teman belajarmu.<br>AI Tutor yang menyesuaikan kemampuanmu.</p></div>
-      <div class="splash-scene"><div class="splash-nala float">${Art.mascot(140, 'wave')}</div>${Art.scene(170)}</div>
-      <button class="btn block pill" style="max-width:300px" data-act="go" data-to="onboarding">Mulai ${ICON.arrow}</button>
+      <div class="splash-copy">
+        <div class="splash-head"><div class="float" style="display:inline-block">${Art.logo(96)}</div>
+          <div class="logo">Kunang</div><div class="tagline">Belajar sampai menyala</div>
+          <p class="muted" style="margin-top:14px">Kenalan dengan Nala, kunang-kunang teman belajarmu.<br>AI Tutor adaptif untuk HP &amp; laptop dengan gamifikasi seru.</p></div>
+        <div class="splash-feats">
+          <span>${ICO('sparkle', 16)} AI Tutor Adaptif</span>
+          <span>${ICO('compass', 16)} Peta Level Nusantara</span>
+          <span>${ICO('swords', 16)} Arena &amp; Shorts</span>
+        </div>
+        <button class="btn block pill splash-cta" style="max-width:320px" data-act="go" data-to="onboarding">Mulai Belajar ${ICON.arrow}</button>
+      </div>
+      <div class="splash-scene"><div class="splash-nala float">${Art.mascot(150, 'wave')}</div>${Art.scene(180)}</div>
     </div>`,
   });
 
@@ -334,7 +374,7 @@
   function eduTips() {
     const s = Engine.streakInfo(), gs = Engine.gaps(), up = Notify.upcoming(1)[0], g = Engine.dailyGoal(), name = D().profile.name;
     const tips = [];
-    if (!AI.ready()) tips.push({ pose: 'wave', text: `Hai ${name}! Ketuk "AI: off" di atas & masukkan API Key supaya aku bisa bantu penuh.` });
+    if (!AI.ready()) tips.push({ pose: 'wave', text: `Hai ${name}! Ketuk tombol "AI: off" & masukkan API Key supaya aku bisa bantu penuh.` });
     if (D().game.restMode) tips.push({ pose: 'sleep', text: 'Istirahat dulu ya. Streak-mu aman, aku jaga.' });
     if (s.state === 'dim') tips.push({ pose: 'sad', text: 'Cahayaku redup nih… satu sesi singkat bisa menyalakannya lagi!' });
     if (s.state === 'pending') tips.push({ pose: 'wave', text: s.missed ? 'Kemarin kita bolos. Yuk belajar hari ini biar cahayaku tetap menyala.' : `Streak ${s.count} hari! Belajar sebentar hari ini?` });
@@ -380,32 +420,38 @@
         ${bellBtn()}
       </div>
 
-      <div class="card hero level-card clickable tilt" data-act="go" data-to="quests">
-        <div class="grow"><div class="lv">Level <span data-count="${lp.level}">${lp.level}</span></div><div class="small muted">${rk.rank.name}</div>
-          <div style="margin-top:12px">${bar(lp.pct, 'gold thick')}</div><div class="small xp-line" style="margin-top:6px">${Art.orb(18)}<span data-count="${g.xp}">${g.xp}</span> / ${xpNext.toLocaleString('id-ID')} XP</div></div>
-        <div class="badge-wrap float">${Art.badge(92, rankTier(rk.rank.name))}</div>
+      <div class="home-grid">
+        <div class="home-main">
+          <div class="card hero level-card clickable tilt" data-act="go" data-to="quests">
+            <div class="grow"><div class="lv">Level <span data-count="${lp.level}">${lp.level}</span></div><div class="small muted">${rk.rank.name}</div>
+              <div style="margin-top:12px">${bar(lp.pct, 'gold thick')}</div><div class="small xp-line" style="margin-top:6px">${Art.orb(18)}<span data-count="${g.xp}">${g.xp}</span> / ${xpNext.toLocaleString('id-ID')} XP</div></div>
+            <div class="badge-wrap float">${Art.badge(92, rankTier(rk.rank.name))}</div>
+          </div>
+
+          ${eduTip()}
+
+          <div class="section-head"><h2>Lanjutkan Belajar</h2><button class="link" data-act="go" data-to="learn">Lihat semua ${ICO('chevR', 14)}</button></div>
+          ${conts.length ? `<div class="carousel desk-grid" id="contCarousel">${conts.map(x => continueCard(x.course, x.topic)).join('')}</div>${conts.length > 1 ? `<div class="dots" id="contDots">${conts.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`
+            : `<div class="card empty"><div class="float" style="display:inline-block">${Art.mascot(80, 'wave')}</div><p>Belum ada course. Yuk buat yang pertama!</p><button class="btn pill" data-act="new-course">+ Buat course</button></div>`}
+
+          ${ns ? `<div class="card" style="margin-top:10px"><div class="row">${Icons.tile('compass', 'cyan', 22)}<div class="grow"><b>${h(ns.label)}</b><div class="muted small">Alasan: ${h(ns.reason)}</div></div></div></div>` : ''}
+
+          <div class="section-head"><h2>Daily Quest</h2><button class="link" data-act="go" data-to="quests">${qs.filter(q => q.done).length}/${qs.length} selesai ${ICO('chevR', 14)}</button></div>
+          ${qs.length ? `<div class="carousel desk-grid">${qs.map(questCard).join('')}</div>` : `<div class="card empty small">${g.restMode ? 'Istirahat dulu. Tidak ada quest hari ini.' : 'Belum ada quest — quest muncul dari kebutuhan belajarmu.'}</div>`}
+        </div>
+
+        <div class="home-side">
+          <div id="installSlot"></div>
+          <div>${streakCard()}</div>
+
+          <div class="card" style="margin-top:10px"><div class="row"><div class="goal-ic">${ICO('target', 28)}</div><div class="grow"><b>Target Hari Ini</b><div class="muted small">${goal.target} aktivitas (pelajari topik / kuis / pemulihan)</div>
+            <div class="row" style="margin-top:6px"><div class="grow">${bar(goal.done / goal.target * 100)}</div><b class="small">${goal.done}/${goal.target}</b></div></div></div></div>
+
+          <div class="section-head"><h2>Agenda</h2><button class="link" data-act="go" data-to="calendar">Kalender ${ICO('chevR', 14)}</button></div>
+          <div class="card">${up.length ? up.map(e => `<div class="agenda-item" style="padding:6px 0"><div class="time">${e.time || '—'}</div><div class="grow"><b class="small">${h(e.title)}</b><div class="muted tiny">${e.dayOffset ? e.dayOffset === 1 ? 'Besok' : e.date : 'Hari ini'}${e.by === 'ai' ? ' · <span class="by-ai">oleh Nala</span>' : ''}</div></div></div>`).join('')
+            : `<div class="row"><div class="grow muted small">Belum ada jadwal. Buat sendiri atau minta Nala: "buatkan jadwal belajar minggu ini".</div><button class="btn small" data-act="go" data-to="calendar">+ Jadwal</button></div>`}</div>
+        </div>
       </div>
-
-      ${eduTip()}
-      <div id="installSlot"></div>
-
-      <div style="margin-top:12px">${streakCard()}</div>
-
-      <div class="card" style="margin-top:10px"><div class="row"><div class="goal-ic">${ICO('target', 28)}</div><div class="grow"><b>Target Hari Ini</b><div class="muted small">${goal.target} aktivitas (pelajari topik / kuis / pemulihan)</div>
-        <div class="row" style="margin-top:6px"><div class="grow">${bar(goal.done / goal.target * 100)}</div><b class="small">${goal.done}/${goal.target}</b></div></div></div></div>
-
-      <div class="section-head"><h2>Agenda</h2><button class="link" data-act="go" data-to="calendar">Kalender ${ICO('chevR', 14)}</button></div>
-      <div class="card">${up.length ? up.map(e => `<div class="agenda-item" style="padding:6px 0"><div class="time">${e.time || '—'}</div><div class="grow"><b class="small">${h(e.title)}</b><div class="muted tiny">${e.dayOffset ? e.dayOffset === 1 ? 'Besok' : e.date : 'Hari ini'}${e.by === 'ai' ? ' · <span class="by-ai">oleh Nala</span>' : ''}</div></div></div>`).join('')
-        : `<div class="row"><div class="grow muted small">Belum ada jadwal. Buat sendiri atau minta Nala: "buatkan jadwal belajar minggu ini".</div><button class="btn small" data-act="go" data-to="calendar">+ Jadwal</button></div>`}</div>
-
-      <div class="section-head"><h2>Lanjutkan Belajar</h2><button class="link" data-act="go" data-to="learn">Lihat semua ${ICO('chevR', 14)}</button></div>
-      ${conts.length ? `<div class="carousel" id="contCarousel">${conts.map(x => continueCard(x.course, x.topic)).join('')}</div>${conts.length > 1 ? `<div class="dots" id="contDots">${conts.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`
-        : `<div class="card empty"><div class="float" style="display:inline-block">${Art.mascot(80, 'wave')}</div><p>Belum ada course. Yuk buat yang pertama!</p><button class="btn pill" data-act="new-course">+ Buat course</button></div>`}
-
-      ${ns ? `<div class="card" style="margin-top:10px"><div class="row">${Icons.tile('compass', 'cyan', 22)}<div class="grow"><b>${h(ns.label)}</b><div class="muted small">Alasan: ${h(ns.reason)}</div></div></div></div>` : ''}
-
-      <div class="section-head"><h2>Daily Quest</h2><button class="link" data-act="go" data-to="quests">${qs.filter(q => q.done).length}/${qs.length} selesai ${ICO('chevR', 14)}</button></div>
-      ${qs.length ? `<div class="carousel">${qs.map(questCard).join('')}</div>` : `<div class="card empty small">${g.restMode ? 'Istirahat dulu. Tidak ada quest hari ini.' : 'Belum ada quest — quest muncul dari kebutuhan belajarmu.'}</div>`}
       `,
       after() {
         renderInstall();
@@ -1517,18 +1563,42 @@ ${MODES[v.mode || 'bebas'].ins}`;
     const quotes = ['Terus belajar, karena ilmu adalah kunci masa depan!', 'Sedikit demi sedikit, lama-lama menjadi bukit.', 'Kesalahan hari ini adalah pelajaran untuk besok.', 'Yang penting bukan cepat, tapi konsisten.'];
     return {
       title: 'Profil',
-      html: `${ptabs('profil')}<div class="profile-head">${avatarOf(p, 'lg')}<div class="grow"><h1>${h(p.name)}</h1><div class="row" style="gap:6px;flex-wrap:wrap"><span class="chip warn">${ICO('starFill', 12)} Lv.${lp.level}</span><span class="chip accent">${h(rk.rank.name)}</span></div><div class="muted small" style="margin-top:4px">${h(p.goal || 'Belum ada target')}</div></div>
-          <button class="icon-btn" data-act="go" data-to="editProfile" aria-label="Ubah profil">${ICON.gear}</button></div>
-        <div class="grid2" style="margin-top:14px">
-          <div class="card row clickable" data-act="go" data-to="quests"><div>${Art.badge(44, rankTier(rk.rank.name))}</div><div><div class="tiny muted">Rank</div><b>${rk.rank.name}</b></div></div>
-          <div class="card row clickable" data-act="go" data-to="quests"><div class="flame jar">${Art.jar(44, s.state === 'none' ? 'dim' : s.state, s.count)}</div><div><div class="tiny muted">Streak</div><b class="${s.state === 'dim' ? 'muted' : ''}">${s.count} Hari</b></div></div></div>
-        <div class="section-head"><h2>Achievement</h2><button class="link" data-act="go" data-to="portfolio">Lihat semua ${ICO('chevR', 14)}</button></div>
-        <div class="badges">${allAch.map(([id, ic, t]) => `<div class="badge-item ${got.has(id) ? '' : 'locked'}"><div class="b medal-wrap">${Art.medal(64, ic, ACH_TONE[id], !got.has(id))}${got.has(id) ? '' : `<span class="lock-mini">${ICO('lock', 12)}</span>`}</div>${h(t)}</div>`).join('')}</div>
-        <h2>Statistik Singkat</h2>
-        <div class="grid3"><div class="card stat-tile"><div class="ic">${Art.orb(30)}</div><span>Total XP</span><b>${g.xp >= 1000 ? (g.xp / 1000).toFixed(1) + 'K' : g.xp}</b></div>
-          <div class="card stat-tile"><div class="ic t-blue">${ICO('book', 22)}</div><span>Topik dipelajari</span><b>${studied}</b></div>
-          <div class="card stat-tile"><div class="ic t-cyan">${ICO('target', 22)}</div><span>Rata² skor</span><b>${mand.length ? Math.round(mand.reduce((n, a) => n + a.score, 0) / mand.length) + '%' : '–'}</b></div></div>
-        <div class="card quote" style="margin-top:12px"><div class="grow" style="font-weight:700">"${quotes[new Date().getDate() % quotes.length]}"</div><div class="float">${Art.mascot(64, 'happy')}</div></div>
+      html: `${ptabs('profil')}
+        ${(() => {
+          const cv = AvaStyles.coverHTML(p.cover || 'langit');
+          const TITLES = ['Pemula Penasaran', 'Penjelajah Ilmu', 'Pemburu Bintang', 'Cendekia Muda', 'Pelita Kelas', 'Sang Purnama'];
+          const ttl = TITLES[Math.min(TITLES.length - 1, Math.floor((lp.level - 1) / 3))];
+          const A = D().arena || { board: [] }, myGames = A.board.filter(r => r.me), wins = myGames.filter(r => r.place === 1).length;
+          const framesOpen = AvaStyles.FRAMES.filter(f => f.id !== 'none' && AvaStyles.unlocked(f.id)).length, framesAll = AvaStyles.FRAMES.length - 1;
+          const mastered = D().courses.reduce((n, c) => n + c.topics.filter(t => Engine.topicStatus(t).key === 'kuasai').length, 0);
+          const avg = mand.length ? Math.round(mand.reduce((n, a) => n + a.score, 0) / mand.length) : null;
+          return `<div class="pf-hero" style="${cv.style}">
+            <div class="pf-cover">${cv.deco}<i class="pf-glow"></i></div>
+            <button class="pf-edit" data-act="go" data-to="editProfile" aria-label="Ubah profil & avatar">${ICO('pencil', 17)}</button>
+            <div class="pf-ava">${AvaStyles.framed(p, 'xl')}<span class="pf-lv">Lv.${lp.level}</span></div>
+            <h1>${h(p.name)}</h1>
+            <div class="pf-title">${ICO('sparkle', 13)} ${ttl}</div>
+            <div class="pf-tags"><span>${Art.badge(20, rankTier(rk.rank.name))} ${h(rk.rank.name)}</span>${p.goal ? `<span>${ICO('target', 13)} ${h(p.goal)}</span>` : ''}</div>
+            <div class="pf-xp"><div class="pf-xpbar"><i style="width:${lp.pct}%"></i></div><small>${Art.orb(14)} ${g.xp.toLocaleString('id-ID')} XP · ${lp.toNext.toLocaleString('id-ID')} lagi ke Lv.${lp.level + 1}</small></div>
+          </div>
+          <div class="pf-shelf">
+            <div class="pf-card c-rank clickable" data-act="go" data-to="quests"><div class="pf-card-art">${Art.badge(62, rankTier(rk.rank.name))}</div><small>Rank</small><b>${h(rk.rank.name)}</b><div class="pf-mini"><i style="width:${rk.pct}%"></i></div></div>
+            <div class="pf-card c-streak clickable" data-act="go" data-to="quests"><div class="pf-card-art">${Art.jar(62, s.state === 'none' ? 'dim' : s.state, s.count)}</div><small>Streak</small><b>${s.count} hari</b><span class="pf-sub">Rekor ${s.best}</span></div>
+            <div class="pf-card c-arena clickable" data-act="go" data-to="arena"><div class="pf-card-art pf-ic">${ICO('swords', 34)}</div><small>Arena</small><b>${wins} juara</b><span class="pf-sub">${myGames.length} laga</span></div>
+            <div class="pf-card c-koleksi clickable" data-act="go" data-to="editProfile"><div class="pf-card-art pf-ic">${ICO('gem', 34)}</div><small>Koleksi bingkai</small><b>${framesOpen}/${framesAll}</b><span class="pf-sub">Buka lewat prestasi</span></div>
+          </div>
+          <div class="section-head"><h2>Lemari Achievement</h2><button class="link" data-act="go" data-to="portfolio">Lihat semua ${ICO('chevR', 14)}</button></div>
+          <div class="pf-cabinet"><div class="badges">${allAch.map(([id, ic, t]) => `<div class="badge-item ${got.has(id) ? '' : 'locked'}"><div class="b medal-wrap">${Art.medal(60, ic, ACH_TONE[id], !got.has(id))}${got.has(id) ? '' : `<span class="lock-mini">${ICO('lock', 12)}</span>`}</div>${h(t)}</div>`).join('')}</div><div class="pf-plank"></div></div>
+          <h2>Statistik</h2>
+          <div class="pf-bento">
+            <div class="bt bt-big"><div class="bt-ring" style="--p:${Math.min(100, studied * 10)}">${ICO('book', 22)}</div><div><b>${studied}</b><small>Topik dipelajari</small></div></div>
+            <div class="bt bt-teal"><b>${mastered}</b><small>Dikuasai</small>${ICO('crown', 20)}</div>
+            <div class="bt bt-pink"><b>${avg == null ? '–' : avg + '%'}</b><small>Rata² skor</small>${ICO('target', 20)}</div>
+            <div class="bt bt-violet"><b>${mand.length}</b><small>Evaluasi</small>${ICO('quiz', 20)}</div>
+            <div class="bt bt-gold"><b>${g.xp >= 1000 ? (g.xp / 1000).toFixed(1) + 'K' : g.xp}</b><small>Total XP</small>${Art.orb(22)}</div>
+          </div>
+          <div class="pf-quote"><div class="grow">"${quotes[new Date().getDate() % quotes.length]}"</div><div class="float">${Art.mascot(60, 'happy')}</div></div>`;
+        })()}
         <h2>Pengaturan</h2>
         <div class="card donate-bar clickable" data-act="go" data-to="donate">${Art.mascot(48, 'happy')}<div class="grow"><b>Dukung Kunang</b><div class="tiny">Traktir Nala kopi supaya aplikasi terus berkembang</div></div><span class="donate-heart">${ICO('heart', 22)}</span></div>
         ${[['aiSettings', 'key', 'Pengaturan AI & API Key', AI.ready() ? AI.PROVIDERS[AI.cfg().provider].label + ' · ' + AI.modelOf(AI.cfg()) : 'Belum aktif'],
@@ -1946,6 +2016,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'nb-speak': if (c && t) nbSpeak(c, t); break;
       case 'donate-open': {
         const cfg = (window.KUNANG_CONFIG && KUNANG_CONFIG.donate) || {}, url = safeHttps(cfg[ds.k]); if (!url) break;
+        closeModal();
         if (Native.isNative) location.href = url; else window.open(url, '_blank', 'noopener');
         break;
       }
@@ -2197,7 +2268,10 @@ ${MODES[v.mode || 'bebas'].ins}`;
     after: () => {},
   });
   FX.swipeTabs(view, () => TOP.indexOf(route.name), (i, dir) => { if (i >= 0 && i < TOP.length) go(TOP[i], {}, { dir }); });
-  addEventListener('resize', () => FX.navIndicator($('#bottomNav')));
+  addEventListener('resize', () => {
+    document.body.classList.toggle('wide-chat', route.name === 'tutor' && innerWidth >= 960);
+    FX.navIndicator($('#bottomNav'));
+  });
   /** Dipakai modul fitur terpisah (js/arena.js, js/shorts.js). */
   window.KUI = { VIEWS, go, render: () => render(), h, md, ICO, toast, modal, closeModal, aiGuard, aiErr, avatarOf, D, courseContext, learnerProfile, celebrate, get route() { return route; }, set pendingAnim(v) { pendingAnim = v; } };
   Icons.hydrate();
@@ -2223,6 +2297,18 @@ ${MODES[v.mode || 'bebas'].ins}`;
   pendingAnim = 'fade';
   render();
   Notify.start({ banner, alarm: a => alarmRinging(a) });
+  // Ajakan donasi setiap kali aplikasi dibuka (bisa dimatikan pengembang lewat js/config.js: promptOnLaunch).
+  (function donatePrompt(tries) {
+    const cfg = (window.KUNANG_CONFIG && KUNANG_CONFIG.donate) || {};
+    const sites = DONATE_SITES.filter(([k]) => safeHttps(cfg[k]));
+    if (!cfg.promptOnLaunch || !sites.length) return;
+    const busy = !D().profile.name || ['splash', 'onboarding', 'quiz', 'arena'].includes(route.name) || !$('#modal').hidden || (document.querySelector('.cel-overlay') && !document.querySelector('.cel-overlay').hidden);
+    if (busy) { if (tries < 20) setTimeout(() => donatePrompt(tries + 1), 3000); return; }
+    modal(`<div class="donate-pop"><div class="donate-art">${Art.mascot(84, 'happy')}<span class="dh-heart">${ICO('heart', 26)}</span></div>
+      <h3>Dukung Kunang, yuk!</h3><p class="muted small">${h(cfg.message || 'Dukunganmu membantu Kunang terus berkembang.')}</p>
+      <div class="donate-grid">${sites.map(([k, l, ic, col]) => `<button class="donate-site" style="--dc:${col}" data-act="donate-open" data-k="${k}">${ICO(ic, 22)}<b>Donasi lewat ${l}</b><small>Seikhlasnya, mulai dari berapa pun</small></button>`).join('')}</div>
+      <button class="btn ghost block" style="margin-top:10px" data-act="close-modal">Nanti saja</button></div>`);
+  })(0);
   setTimeout(aiDailyNudge, 4000);
 })();
 

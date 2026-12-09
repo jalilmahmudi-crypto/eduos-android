@@ -1,165 +1,363 @@
-/* Kunang — ilustrasi & aset gamifikasi SVG beranimasi (tanpa file gambar).
-   Maskot "Nala": kunang-kunang kecil yang perutnya menyala.
+/* Kunang — Ilustrasi & aset gamifikasi SVG beranimasi bergaya karakter gamifikasi modern.
+   Maskot "Nala": kunang-kunang ekspresif dengan lentera perut bercahaya.
    Pose: idle, wave, happy, think, sleep, cheer, talk, sad, read, proud.
-   Aset: logo, lambang rank, toples kunang (streak), bola cahaya (XP), peti quest, medali achievement,
-   pemandangan sawah malam, langit + kunang-kunang melayang, sinar perayaan. */
+   Aset: logo, lambang rank (6 tingkat), toples kunang (streak), bola cahaya (XP),
+   peti quest, medali achievement, pemandangan sawah malam, sprite 7 wilayah. */
 (function () {
   let n = 0;
   const id = p => p + (++n);
 
-  /* ================= Maskot Nala ================= */
+  /* ================= Maskot Nala (10 pose ekspresif) ================= */
   function mascot(size, pose, opts) {
-    pose = pose || 'idle'; opts = opts || {};
-    const glow = opts.glow == null ? (pose === 'sad' ? 0.35 : pose === 'sleep' ? 0.55 : 1) : Math.max(0, Math.min(1, opts.glow));
-    const G = { head: id('nh'), crest: id('nc'), lamp: id('nl'), aura: id('na'), wing: id('nw'), eye: id('ne') };
-    const closed = pose === 'sleep', smile = pose === 'happy' || pose === 'cheer' || pose === 'proud';
-    const eyes = closed
-      ? `<path d="M38 52q6 5 12 0M60 52q6 5 12 0" stroke="#fff7d6" stroke-width="3.2" fill="none" stroke-linecap="round"/>`
-      : smile
-        ? `<path d="M38 54q6-8 12 0M60 54q6-8 12 0" stroke="#fff" stroke-width="4.2" fill="none" stroke-linecap="round"/>`
-        : `<g class="n-eye"><ellipse cx="44" cy="51" rx="7.5" ry="9" fill="#fff"/><circle cx="${pose === 'think' ? 46.5 : pose === 'read' ? 44 : 45}" cy="${pose === 'think' ? 47.5 : pose === 'read' ? 55 : 52}" r="4.6" fill="#1b1446"/><circle cx="${pose === 'think' ? 48 : 46.5}" cy="${pose === 'read' ? 53 : 49.5}" r="1.8" fill="#fff"/></g>
-           <g class="n-eye"><ellipse cx="66" cy="51" rx="7.5" ry="9" fill="#fff"/><circle cx="${pose === 'think' ? 68.5 : pose === 'read' ? 66 : 67}" cy="${pose === 'think' ? 47.5 : pose === 'read' ? 55 : 52}" r="4.6" fill="#1b1446"/><circle cx="${pose === 'think' ? 70 : 68.5}" cy="${pose === 'read' ? 53 : 49.5}" r="1.8" fill="#fff"/></g>`;
-    const brows = pose === 'sad' ? `<path d="M37 40l11 3M73 40l-11 3" stroke="#ffd08a" stroke-width="2.6" stroke-linecap="round"/>`
-      : pose === 'think' ? `<path d="M60 39q6-3 12 0" stroke="#ffd08a" stroke-width="2.6" fill="none" stroke-linecap="round"/>` : '';
-    const mouth = closed ? `<ellipse cx="55" cy="64" rx="2.6" ry="2" fill="#ffb3a0" opacity=".8"/>`
-      : pose === 'talk' ? `<ellipse class="n-talk" cx="55" cy="64" rx="5" ry="3.6" fill="#ff8f7a"/>`
-        : pose === 'sad' ? `<path d="M49 67q6-5 12 0" stroke="#ffb3a0" stroke-width="2.8" fill="none" stroke-linecap="round"/>`
-          : pose === 'think' ? `<path d="M50 65h9" stroke="#ffb3a0" stroke-width="2.8" stroke-linecap="round"/>`
-            : `<path d="M48 62q7 ${smile ? 8 : 5} 14 0${smile ? 'z' : ''}" stroke="#ffb3a0" stroke-width="2.8" fill="${smile ? '#ff8f7a' : 'none'}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const arm = (side, kind) => {
-      const x = side < 0 ? 38 : 72, s = side;
-      if (kind === 'wave') return `<g class="n-wave"><path d="M${x} 78q${12 * s} -8 ${16 * s} -24" stroke="#2c2566" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${x + 16 * s}" cy="53" r="5.2" fill="#ff9a5c"/></g>`;
-      if (kind === 'up') return `<g class="n-cheer-${side < 0 ? 'l' : 'r'}"><path d="M${x} 78q${10 * s} -10 ${14 * s} -26" stroke="#2c2566" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${x + 14 * s}" cy="51" r="5.2" fill="#ff9a5c"/></g>`;
-      if (kind === 'chin') return `<path d="M${x} 80q${-4 * s} -4 ${-8 * s} -12" stroke="#2c2566" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${x - 8 * s}" cy="67" r="4.6" fill="#ff9a5c"/>`;
-      if (kind === 'hip') return `<path d="M${x} 79q${10 * s} 2 ${8 * s} 12" stroke="#2c2566" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-      if (kind === 'hold') return `<path d="M${x} 79q${-3 * s} 6 ${-10 * s} 8" stroke="#2c2566" stroke-width="7" fill="none" stroke-linecap="round"/>`;
-      return `<path d="M${x} 79q${8 * s} 6 ${9 * s} 14" stroke="#2c2566" stroke-width="7" fill="none" stroke-linecap="round"/><circle cx="${x + 9 * s}" cy="94" r="4.4" fill="#ff9a5c"/>`;
+    pose = pose || 'idle';
+    opts = opts || {};
+    const glow = opts.glow == null
+      ? (pose === 'sad' ? 0.38 : pose === 'sleep' ? 0.55 : 1)
+      : Math.max(0, Math.min(1, opts.glow));
+
+    const G = {
+      aura: id('na'), lamp: id('nl'), lampSh: id('nls'),
+      head: id('nh'), crest: id('nc'), wing: id('nw'),
+      collar: id('nco'), boot: id('nb'), book: id('nbk')
     };
+
+    const isSleep = pose === 'sleep';
+    const isHappy = pose === 'happy' || pose === 'cheer' || pose === 'proud';
+    const isThink = pose === 'think';
+    const isRead = pose === 'read';
+    const isSad = pose === 'sad';
+    const isTalk = pose === 'talk';
+
+    const px = isThink ? 1.8 : isRead ? 0 : 0.7;
+    const py = isThink ? -2.8 : isRead ? 3.2 : 0.5;
+
+    const eyes = isSleep
+      ? `<g class="n-eye-sleep">
+          <path d="M39 54q7 6 14 0M67 54q7 6 14 0" stroke="#fff7d6" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+          <path d="M38 55l-2 2.5M46 57l-0.5 3M66 57l0.5 3M82 55l2 2.5" stroke="#cfc6ff" stroke-width="1.6" stroke-linecap="round"/>
+        </g>`
+      : isHappy
+        ? `<g class="n-eye-happy">
+            <path d="M38 56q8-10 16 0" stroke="#ffffff" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+            <path d="M66 56q8-10 16 0" stroke="#ffffff" stroke-width="4.4" fill="none" stroke-linecap="round"/>
+            <path d="M39 56.5q7-7 14 0" stroke="#ffd873" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/>
+            <path d="M67 56.5q7-7 14 0" stroke="#ffd873" stroke-width="1.4" fill="none" stroke-linecap="round" opacity=".6"/>
+          </g>`
+        : `<g class="n-eye">
+            <ellipse cx="46" cy="53" rx="9.2" ry="10.4" fill="#ffffff" stroke="#1b1446" stroke-width="1.8"/>
+            <ellipse cx="${(46 + px).toFixed(1)}" cy="${(53.5 + py).toFixed(1)}" rx="5.5" ry="6.4" fill="#1c154a"/>
+            <path d="M${(42.5 + px).toFixed(1)} ${(56 + py).toFixed(1)}a4 3 0 0 0 7 0" fill="#5243b8" opacity=".65"/>
+            <circle cx="${(48.2 + px).toFixed(1)}" cy="${(50.2 + py).toFixed(1)}" r="2.4" fill="#ffffff"/>
+            <circle cx="${(43.8 + px).toFixed(1)}" cy="${(56 + py).toFixed(1)}" r="1.1" fill="#ffffff" opacity=".85"/>
+          </g>
+          <g class="n-eye">
+            <ellipse cx="74" cy="53" rx="9.2" ry="10.4" fill="#ffffff" stroke="#1b1446" stroke-width="1.8"/>
+            <ellipse cx="${(74 + px).toFixed(1)}" cy="${(53.5 + py).toFixed(1)}" rx="5.5" ry="6.4" fill="#1c154a"/>
+            <path d="M${(70.5 + px).toFixed(1)} ${(56 + py).toFixed(1)}a4 3 0 0 0 7 0" fill="#5243b8" opacity=".65"/>
+            <circle cx="${(76.2 + px).toFixed(1)}" cy="${(50.2 + py).toFixed(1)}" r="2.4" fill="#ffffff"/>
+            <circle cx="${(71.8 + px).toFixed(1)}" cy="${(56 + py).toFixed(1)}" r="1.1" fill="#ffffff" opacity=".85"/>
+          </g>`;
+
+    const brows = isSad
+      ? `<path d="M36 41l12 4.5M84 41l-12 4.5" stroke="#ffc67a" stroke-width="3.2" stroke-linecap="round"/>`
+      : isThink
+        ? `<path d="M37 40q8-2 15 0" stroke="#ffc67a" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+           <path d="M67 36.5q7-5 15-1" stroke="#ffc67a" stroke-width="3" fill="none" stroke-linecap="round"/>`
+        : pose === 'proud'
+          ? `<path d="M37 42q8-4 15 0M68 42q8-4 15 0" stroke="#ffc67a" stroke-width="3" fill="none" stroke-linecap="round"/>`
+          : '';
+
+    const mouth = isSleep
+      ? `<ellipse cx="60" cy="67.5" rx="3.2" ry="2.2" fill="#ff9f8e" opacity=".85"/>`
+      : isTalk
+        ? `<g class="n-talk">
+            <path d="M52 64h16c0 7-3.5 10.5-8 10.5S52 71 52 64z" fill="#8c233a" stroke="#1b1446" stroke-width="1.4" stroke-linejoin="round"/>
+            <ellipse cx="60" cy="71.5" rx="4.6" ry="2.4" fill="#ff7d8d"/>
+          </g>`
+        : isSad
+          ? `<path d="M53 70q7-6 14 0" stroke="#ffb3a0" stroke-width="3" fill="none" stroke-linecap="round"/>`
+          : isThink
+            ? `<path d="M54 68q4-1.5 9.5 0.5" stroke="#ffb3a0" stroke-width="3" fill="none" stroke-linecap="round"/>`
+            : isHappy
+              ? `<path d="M51 64q9 11 18 0z" fill="#ff7d8d" stroke="#1b1446" stroke-width="1.4" stroke-linejoin="round"/>
+                 <path d="M55 68q5 3.5 10 0" fill="#ffb8c0"/>`
+              : `<path d="M52 65.5q8 6.5 16 0" stroke="#ffb89e" stroke-width="3.1" fill="none" stroke-linecap="round"/>`;
+
+    const arm = (side, kind) => {
+      const s = side;
+      const sx = side < 0 ? 39 : 81;
+      if (kind === 'wave') {
+        return `<g class="n-wave">
+          <path d="M${sx} 84q${13 * s} -8 ${18 * s} -26" stroke="#2c2468" stroke-width="8.5" fill="none" stroke-linecap="round"/>
+          <path d="M${sx} 84q${13 * s} -8 ${18 * s} -26" stroke="#4f43a8" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"/>
+          <circle cx="${sx + 18 * s}" cy="57" r="6" fill="#ff9652" stroke="#1b1446" stroke-width="1.6"/>
+          <circle cx="${sx + 19 * s}" cy="55.5" r="2" fill="#ffd29d" opacity=".7"/>
+        </g>`;
+      }
+      if (kind === 'up') {
+        return `<g class="n-cheer-${side < 0 ? 'l' : 'r'}">
+          <path d="M${sx} 84q${11 * s} -12 ${15 * s} -29" stroke="#2c2468" stroke-width="8.5" fill="none" stroke-linecap="round"/>
+          <path d="M${sx} 84q${11 * s} -12 ${15 * s} -29" stroke="#4f43a8" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"/>
+          <circle cx="${sx + 15 * s}" cy="54" r="6" fill="#ff9652" stroke="#1b1446" stroke-width="1.6"/>
+        </g>`;
+      }
+      if (kind === 'chin') {
+        return `<g>
+          <path d="M${sx} 85q${-4 * s} -5 ${-9 * s} -14" stroke="#2c2468" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="${sx - 9 * s}" cy="70" r="5.4" fill="#ff9652" stroke="#1b1446" stroke-width="1.5"/>
+        </g>`;
+      }
+      if (kind === 'hip') {
+        return `<g>
+          <path d="M${sx} 84q${12 * s} 3 ${8 * s} 15" stroke="#2c2468" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="${sx + 7 * s}" cy="99" r="5" fill="#ff9652" stroke="#1b1446" stroke-width="1.5"/>
+        </g>`;
+      }
+      if (kind === 'hold') {
+        return `<g>
+          <path d="M${sx} 84q${-4 * s} 7 ${-11 * s} 11" stroke="#2c2468" stroke-width="8" fill="none" stroke-linecap="round"/>
+          <circle cx="${sx - 11 * s}" cy="95" r="5" fill="#ff9652" stroke="#1b1446" stroke-width="1.5"/>
+        </g>`;
+      }
+      return `<g>
+        <path d="M${sx} 85q${9 * s} 7 ${10 * s} 16" stroke="#2c2468" stroke-width="8" fill="none" stroke-linecap="round"/>
+        <circle cx="${sx + 10 * s}" cy="102" r="5" fill="#ff9652" stroke="#1b1446" stroke-width="1.5"/>
+      </g>`;
+    };
+
     const arms = pose === 'wave' ? arm(-1, 'down') + arm(1, 'wave')
       : pose === 'cheer' ? arm(-1, 'up') + arm(1, 'up')
-        : pose === 'think' ? arm(-1, 'down') + arm(1, 'chin')
+        : isThink ? arm(-1, 'down') + arm(1, 'chin')
           : pose === 'proud' ? arm(-1, 'hip') + arm(1, 'hip')
-            : pose === 'read' ? arm(-1, 'hold') + arm(1, 'hold') : arm(-1, 'down') + arm(1, 'down');
-    const book = pose === 'read' ? `<g class="n-book"><path d="M55 92c-7-4-14-5-21-3v15c7-2 14-1 21 3z" fill="#fff4dc"/><path d="M55 92c7-4 14-5 21-3v15c-7-2-14-1-21 3z" fill="#ffe7b8"/><path d="M55 92v15" stroke="#e0b56a" stroke-width="1.5"/><path d="M39 95c4-1 8-1 12 1M39 99c4-1 8-1 12 1M59 96c4-2 8-2 12-1M59 100c4-2 8-2 12-1" stroke="#d9a85a" stroke-width="1.2" fill="none"/></g>` : '';
-    const extra = pose === 'sleep' ? `<g class="n-zzz" fill="#d7ceff" font-weight="800" font-family="sans-serif"><text x="88" y="24" font-size="14">z</text><text x="98" y="13" font-size="10">z</text></g>`
-      : pose === 'think' ? `<g class="n-zzz"><circle cx="95" cy="24" r="10" fill="#fff" opacity=".92"/><circle cx="85" cy="36" r="3" fill="#fff" opacity=".8"/><text x="91" y="29" font-size="13" font-weight="800" fill="#5a3df0" font-family="sans-serif">?</text></g>`
-        : pose === 'cheer' || pose === 'proud' ? `<g class="n-spark" fill="#ffd34d"><path d="M12 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="M98 10l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z"/><circle cx="100" cy="44" r="2" fill="#d8ff7a"/></g>`
-          : pose === 'sad' ? `<path class="n-tear" d="M72 60q-3 5 0 7q3-2 0-7z" fill="#9fe2ff"/>` : '';
-    return `<svg class="nala nala-${pose}" width="${size}" height="${Math.round(size * 1.18)}" viewBox="0 0 110 130" aria-hidden="true" style="--glow:${glow}">
+            : isRead ? arm(-1, 'hold') + arm(1, 'hold')
+              : arm(-1, 'down') + arm(1, 'down');
+
+    const book = isRead
+      ? `<g class="n-book">
+          <path d="M60 95c-9-5-18-6-26-3v19c8-3 17-2 26 3z" fill="#fff7e2" stroke="#8a5a24" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M60 95c9-5 18-6 26-3v19c-8-3-17-2-26 3z" fill="#ffe6b3" stroke="#8a5a24" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M60 95v19" stroke="#b97b32" stroke-width="1.8"/>
+          <path d="M40 99c5-1.5 10-1 14 1.2M40 104c5-1.5 10-1 14 1.2M66 100.2c4-2.2 9-2.7 14-1.2M66 105.2c4-2.2 9-2.7 14-1.2" stroke="#d1984a" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+        </g>`
+      : '';
+
+    const extra = isSleep
+      ? `<g class="n-zzz" fill="#d7ceff" font-weight="900" font-family="'Plus Jakarta Sans',sans-serif">
+          <text x="93" y="26" font-size="16">z</text>
+          <text x="104" y="14" font-size="11">z</text>
+        </g>`
+      : isThink
+        ? `<g class="n-zzz">
+            <circle cx="91" cy="39" r="3.2" fill="#ffffff" opacity=".88"/>
+            <circle cx="98" cy="24" r="12" fill="#ffffff" stroke="#7b5cff" stroke-width="1.8"/>
+            <text x="98" y="29" text-anchor="middle" font-size="15" font-weight="900" fill="#5a3df0" font-family="'Plus Jakarta Sans',sans-serif">?</text>
+          </g>`
+        : (pose === 'cheer' || pose === 'proud')
+          ? `<g class="n-spark" fill="#ffd34d">
+              <path d="M13 24l2.4 5.6 5.6 2.4-5.6 2.4-2.4 5.6-2.4-5.6-5.6-2.4 5.6-2.4z"/>
+              <path d="M105 12l2 4.5 4.5 2-4.5 2-2 4.5-2-4.5-4.5-2 4.5-2z"/>
+              <circle cx="107" cy="48" r="2.6" fill="#d8ff7a"/>
+              <circle cx="16" cy="54" r="2.2" fill="#38e1ff"/>
+            </g>`
+          : isSad
+            ? `<path class="n-tear" d="M82 61q-3.8 6.5 0 9.5q3.8-3 0-9.5z" fill="#9fe2ff" stroke="#47a9e6" stroke-width="1"/>`
+            : '';
+
+    const w = Math.round(size);
+    const h = Math.round(size * 1.15);
+
+    return `<svg class="nala nala-${pose}" width="${w}" height="${h}" viewBox="0 0 120 138" aria-hidden="true" style="--glow:${glow}">
       <defs>
-        <radialGradient id="${G.aura}"><stop offset="0" stop-color="#f4ff9a" stop-opacity=".9"/><stop offset=".45" stop-color="#c8f560" stop-opacity=".35"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
-        <radialGradient id="${G.lamp}" cx="45%" cy="35%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".45" stop-color="#f1ff86"/><stop offset="1" stop-color="#a9e33f"/></radialGradient>
-        <radialGradient id="${G.head}" cx="38%" cy="30%"><stop offset="0" stop-color="#5b4fc4"/><stop offset="1" stop-color="#2a2466"/></radialGradient>
-        <linearGradient id="${G.crest}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#ff6f3c"/></linearGradient>
-        <linearGradient id="${G.wing}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f6ff" stop-opacity=".75"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".25"/></linearGradient>
+        <radialGradient id="${G.aura}">
+          <stop offset="0" stop-color="#f6ffa8" stop-opacity=".95"/>
+          <stop offset=".45" stop-color="#c8f560" stop-opacity=".38"/>
+          <stop offset="1" stop-color="#c8f560" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="${G.lamp}" cx="42%" cy="32%">
+          <stop offset="0" stop-color="#fffef0"/>
+          <stop offset=".42" stop-color="#eeff78"/>
+          <stop offset=".8" stop-color="#a8e838"/>
+          <stop offset="1" stop-color="#69ba2c"/>
+        </radialGradient>
+        <radialGradient id="${G.head}" cx="36%" cy="28%">
+          <stop offset="0" stop-color="#6e60e0"/>
+          <stop offset=".6" stop-color="#3c3196"/>
+          <stop offset="1" stop-color="#221b5c"/>
+        </radialGradient>
+        <linearGradient id="${G.crest}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffca7a"/>
+          <stop offset=".55" stop-color="#ff8a3d"/>
+          <stop offset="1" stop-color="#e85826"/>
+        </linearGradient>
+        <linearGradient id="${G.wing}" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".88"/>
+          <stop offset=".6" stop-color="#b8e8ff" stop-opacity=".55"/>
+          <stop offset="1" stop-color="#67b8ff" stop-opacity=".28"/>
+        </linearGradient>
+        <linearGradient id="${G.collar}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#2c2468"/>
+          <stop offset=".5" stop-color="#4e41ab"/>
+          <stop offset="1" stop-color="#2c2468"/>
+        </linearGradient>
       </defs>
-      <ellipse class="n-shadow" cx="55" cy="126" rx="20" ry="3.5" fill="#d8ff7a" opacity="${(0.12 + 0.2 * glow).toFixed(2)}"/>
+
+      <ellipse class="n-shadow" cx="60" cy="133" rx="22" ry="4" fill="#d8ff7a" opacity="${(0.14 + 0.22 * glow).toFixed(2)}"/>
+
       <g class="n-body">
-        <circle class="n-aura" cx="55" cy="100" r="38" fill="url(#${G.aura})" opacity="${glow.toFixed(2)}"/>
-        <g class="n-wing-l"><ellipse cx="30" cy="70" rx="15" ry="25" transform="rotate(-32 30 70)" fill="url(#${G.wing})" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.4"/><path d="M33 56q-6 12-8 26" stroke="#fff" stroke-opacity=".4" stroke-width="1.2" fill="none"/></g>
-        <g class="n-wing-r"><ellipse cx="80" cy="70" rx="15" ry="25" transform="rotate(32 80 70)" fill="url(#${G.wing})" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.4"/><path d="M77 56q6 12 8 26" stroke="#fff" stroke-opacity=".4" stroke-width="1.2" fill="none"/></g>
-        <path class="n-lamp" d="M55 82c13 0 21 9 21 20 0 12-9 21-21 21s-21-9-21-21c0-11 8-20 21-20z" fill="url(#${G.lamp})" style="filter:saturate(${(0.35 + 0.65 * glow).toFixed(2)}) brightness(${(0.55 + 0.45 * glow).toFixed(2)})"/>
-        <path d="M37 98q18 6 36 0M38 108q17 5 34 0" stroke="#86c22f" stroke-opacity=".45" stroke-width="1.6" fill="none"/>
-        <ellipse cx="48" cy="92" rx="5" ry="3" fill="#fff" opacity=".55"/>
-        <ellipse cx="55" cy="79" rx="16" ry="7" fill="#2c2566"/>
+        <circle class="n-aura" cx="60" cy="105" r="42" fill="url(#${G.aura})" opacity="${glow.toFixed(2)}"/>
+
+        <!-- Sayap kiri & kanan dengan urat sayap lembut -->
+        <g class="n-wing-l">
+          <path d="M44 77C28 52 8 54 11 76c2 15 16 25 32 18z" fill="url(#${G.wing})" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M40 79C30 68 20 68 17 75M38 84c-8-4-15-2-17 3" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        </g>
+        <g class="n-wing-r">
+          <path d="M76 77c16-25 36-23 33-1-2 15-16 25-32 18z" fill="url(#${G.wing})" stroke="#ffffff" stroke-opacity=".75" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M80 79c10-11 20-11 23-4M82 84c8-4 15-2 17 3" stroke="#ffffff" stroke-opacity=".45" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        </g>
+
+        <!-- Kaki mungil -->
+        <ellipse cx="48" cy="127" rx="6.5" ry="4" fill="#ff8a3d" stroke="#1b1446" stroke-width="1.5"/>
+        <ellipse cx="72" cy="127" rx="6.5" ry="4" fill="#ff8a3d" stroke="#1b1446" stroke-width="1.5"/>
+
+        <!-- Perut lentera bercahaya -->
+        <path class="n-lamp" d="M60 85c15 0 24 10 24 22 0 13-10 22-24 22s-24-9-24-22c0-12 9-22 24-22z" fill="url(#${G.lamp})" stroke="#3f6e18" stroke-opacity=".55" stroke-width="1.6" style="filter:saturate(${(0.35 + 0.65 * glow).toFixed(2)}) brightness(${(0.55 + 0.45 * glow).toFixed(2)})"/>
+        <path d="M39 102q21 7 42 0M40 113q20 6 40 0" stroke="#75b626" stroke-opacity=".45" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+        <ellipse cx="50" cy="96" rx="6" ry="3.2" transform="rotate(-18 50 96)" fill="#ffffff" opacity=".68"/>
+
+        <!-- Kerah pengikat lentera -->
+        <ellipse cx="60" cy="84" rx="18" ry="7.5" fill="url(#${G.collar})" stroke="#1b1446" stroke-width="1.5"/>
+        <circle cx="60" cy="87" r="2.6" fill="#ffd34d"/>
+
         ${arms}${book}
+
+        <!-- Kepala ekspresif -->
         <g class="n-head">
-          <path d="M45 23q-5-10-11-15" stroke="#2c2566" stroke-width="3" fill="none" stroke-linecap="round"/><circle class="n-ant" cx="33" cy="7" r="3.6" fill="#f1ff86"/>
-          <path d="M65 23q5-10 11-15" stroke="#2c2566" stroke-width="3" fill="none" stroke-linecap="round"/><circle class="n-ant n-ant2" cx="77" cy="7" r="3.6" fill="#f1ff86"/>
-          <circle cx="55" cy="48" r="29" fill="url(#${G.head})"/>
-          <path d="M30 35a27 27 0 0 1 50 0q-25-9-50 0z" fill="url(#${G.crest})"/>
-          <path d="M37 27q8-6 18-6" stroke="#fff" stroke-opacity=".45" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- Antena bercahaya -->
+          <path d="M48 25q-5-11-12-16" stroke="#221b5c" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+          <circle cx="35" cy="8.5" r="6" fill="#f4ff9a" opacity=".35"/>
+          <circle class="n-ant" cx="35" cy="8.5" r="4.2" fill="#f1ff86" stroke="#8bc428" stroke-width="1"/>
+          <path d="M72 25q5-11 12-16" stroke="#221b5c" stroke-width="3.6" fill="none" stroke-linecap="round"/>
+          <circle cx="85" cy="8.5" r="6" fill="#f4ff9a" opacity=".35"/>
+          <circle class="n-ant n-ant2" cx="85" cy="8.5" r="4.2" fill="#f1ff86" stroke="#8bc428" stroke-width="1"/>
+
+          <!-- Lingkar kepala -->
+          <circle cx="60" cy="52" r="31.5" fill="url(#${G.head})" stroke="#191345" stroke-width="2"/>
+
+          <!-- Jambul jingga berbulu -->
+          <path d="M32 38a29 29 0 0 1 56 0q-14-7-28-2q-14-5-28 2z" fill="url(#${G.crest})" stroke="#191345" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M53 20l4-6 3 5 4-4 2 6" fill="#ffb86c" stroke="#191345" stroke-width="1.3" stroke-linejoin="round"/>
+          <path d="M40 29q10-6 20-5.5" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+
           ${brows}${eyes}${mouth}
-          <ellipse cx="35" cy="61" rx="5.2" ry="3.2" fill="#ff8fb1" opacity="${smile ? .7 : .45}"/><ellipse cx="75" cy="61" rx="5.2" ry="3.2" fill="#ff8fb1" opacity="${smile ? .7 : .45}"/>
+
+          <!-- Pipi merona -->
+          <ellipse cx="37" cy="64.5" rx="5.8" ry="3.4" fill="#ff87ad" opacity="${isHappy ? .75 : .5}"/>
+          <ellipse cx="83" cy="64.5" rx="5.8" ry="3.4" fill="#ff87ad" opacity="${isHappy ? .75 : .5}"/>
         </g>
       </g>${extra}
     </svg>`;
   }
 
-  /* ================= Logo ================= */
+  /* ================= Logo Kunang ================= */
   function logo(size) {
-    const a = id('la'), l = id('ll'), h = id('lh'), w = id('lw');
+    const a = id('la'), l = id('ll'), h = id('lh'), w = id('lw'), hd = id('lhd');
     return `<svg class="logo-svg" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
       <defs>
-        <radialGradient id="${a}"><stop offset="0" stop-color="#f4ff9a" stop-opacity=".95"/><stop offset=".5" stop-color="#c8f560" stop-opacity=".3"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
-        <radialGradient id="${l}" cx="45%" cy="35%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#f1ff86"/><stop offset="1" stop-color="#a9e33f"/></radialGradient>
-        <linearGradient id="${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#ff6f3c"/></linearGradient>
-        <linearGradient id="${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".35"/></linearGradient>
+        <radialGradient id="${a}"><stop offset="0" stop-color="#f6ffa8" stop-opacity=".95"/><stop offset=".55" stop-color="#c8f560" stop-opacity=".35"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
+        <radialGradient id="${l}" cx="42%" cy="32%"><stop offset="0" stop-color="#fffef0"/><stop offset=".45" stop-color="#eeff78"/><stop offset=".85" stop-color="#9fe02e"/><stop offset="1" stop-color="#5da824"/></radialGradient>
+        <radialGradient id="${hd}" cx="36%" cy="28%"><stop offset="0" stop-color="#6b5ee0"/><stop offset="1" stop-color="#221b5c"/></radialGradient>
+        <linearGradient id="${h}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffca7a"/><stop offset="1" stop-color="#f06024"/></linearGradient>
+        <linearGradient id="${w}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".92"/><stop offset="1" stop-color="#8cd3ff" stop-opacity=".35"/></linearGradient>
       </defs>
-      <circle class="logo-aura" cx="60" cy="74" r="44" fill="url(#${a})"/>
-      <g class="logo-wings"><ellipse cx="38" cy="52" rx="14" ry="24" transform="rotate(-40 38 52)" fill="url(#${w})"/><ellipse cx="82" cy="52" rx="14" ry="24" transform="rotate(40 82 52)" fill="url(#${w})"/></g>
-      <path d="M60 50c14 0 22 10 22 22 0 15-10 26-22 26S38 87 38 72c0-12 8-22 22-22z" fill="url(#${l})"/>
-      <circle cx="60" cy="38" r="16" fill="#2c2566"/>
-      <path d="M45 33a15.5 15.5 0 0 1 30 0q-15-6-30 0z" fill="url(#${h})"/>
-      <ellipse cx="54" cy="41" rx="3.6" ry="4.3" fill="#fff"/><ellipse cx="66" cy="41" rx="3.6" ry="4.3" fill="#fff"/>
-      <circle cx="54.6" cy="41.6" r="2.2" fill="#1b1446"/><circle cx="66.6" cy="41.6" r="2.2" fill="#1b1446"/>
-      <circle cx="55.3" cy="40.6" r=".8" fill="#fff"/><circle cx="67.3" cy="40.6" r=".8" fill="#fff"/>
-      <path d="M56.5 48q3.5 3 7 0" stroke="#ffb3a0" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-      <ellipse cx="50" cy="47" rx="2.4" ry="1.5" fill="#ff8fb1" opacity=".6"/><ellipse cx="70" cy="47" rx="2.4" ry="1.5" fill="#ff8fb1" opacity=".6"/>
-      <path d="M53 24q-3-7-8-11M67 24q3-7 8-11" stroke="#2c2566" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <circle class="logo-tip" cx="44" cy="12" r="3.4" fill="#f1ff86"/><circle class="logo-tip" cx="76" cy="12" r="3.4" fill="#f1ff86"/>
-      <path class="logo-spark" d="M96 22l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffd34d"/>
+      <circle class="logo-aura" cx="60" cy="74" r="46" fill="url(#${a})"/>
+      <g class="logo-wings">
+        <path d="M48 56C30 30 10 34 15 56c3 15 19 22 33 14z" fill="url(#${w})" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>
+        <path d="M72 56c18-26 38-22 33 0-3 15-19 22-33 14z" fill="url(#${w})" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>
+      </g>
+      <path d="M60 52c15 0 24 10 24 23 0 15-10 26-24 26S36 90 36 75c0-13 9-23 24-23z" fill="url(#${l})" stroke="#4c841a" stroke-opacity=".5" stroke-width="1.6"/>
+      <ellipse cx="52" cy="64" rx="5.5" ry="3" transform="rotate(-18 52 64)" fill="#fff" opacity=".65"/>
+      <circle cx="60" cy="39" r="18" fill="url(#${hd})" stroke="#191345" stroke-width="1.8"/>
+      <path d="M44 33a17 17 0 0 1 32 0q-16-6-32 0z" fill="url(#${h})"/>
+      <ellipse cx="53.5" cy="42" rx="4.2" ry="4.8" fill="#fff"/><ellipse cx="66.5" cy="42" rx="4.2" ry="4.8" fill="#fff"/>
+      <circle cx="54.2" cy="42.5" r="2.5" fill="#1b1446"/><circle cx="67.2" cy="42.5" r="2.5" fill="#1b1446"/>
+      <circle cx="55" cy="41.2" r="1" fill="#fff"/><circle cx="68" cy="41.2" r="1" fill="#fff"/>
+      <path d="M55.5 49.5q4.5 4 9 0" stroke="#ffb3a0" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="48.5" cy="48.5" rx="2.8" ry="1.8" fill="#ff8fb1" opacity=".65"/><ellipse cx="71.5" cy="48.5" rx="2.8" ry="1.8" fill="#ff8fb1" opacity=".65"/>
+      <path d="M52 24q-3-8-9-12M68 24q3-8 9-12" stroke="#221b5c" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <circle class="logo-tip" cx="42" cy="11" r="3.8" fill="#f1ff86"/><circle class="logo-tip" cx="78" cy="11" r="3.8" fill="#f1ff86"/>
+      <path class="logo-spark" d="M97 21l2.4 5.4 5.4 2.4-5.4 2.4-2.4 5.4-2.4-5.4-5.4-2.4 5.4-2.4z" fill="#ffd34d"/>
     </svg>`;
   }
 
-  /* ================= Lambang rank (6 tingkat) ================= */
+  /* ================= Lambang rank (6 tingkat gaya liga Duolingo) ================= */
   // Percik → Kerlip → Pijar → Nyala → Suar → Purnama
-  const TIERS = [['#d6f7c4', '#4fae5e'], ['#c9f2ff', '#2a8fd6'], ['#ffe2a8', '#e08a1e'], ['#ffd0b0', '#e8562a'], ['#e7d8ff', '#7b4cf0'], ['#fff6c4', '#f0b000']];
+  const TIERS = [
+    ['#d6f7c4', '#46ad58'],
+    ['#bff0ff', '#2489d8'],
+    ['#ffe39e', '#e58618'],
+    ['#ffcaa6', '#eb4d28'],
+    ['#e5d4ff', '#7844f2'],
+    ['#fff6ba', '#f0aa00'],
+  ];
   function badge(size, tier) {
     tier = Math.max(0, Math.min(5, tier || 0));
     const [a, b] = TIERS[tier];
     const g = id('bg'), r = id('br'), lamp = id('bl'), sh = id('bh'), au = id('ba');
     const rays = tier >= 3 ? `<g class="badge-rays" opacity=".85">${Array.from({ length: 12 }, (_, i) => `<path d="M60 60L${(60 + 58 * Math.cos(i * Math.PI / 6 - 0.13)).toFixed(1)} ${(60 + 58 * Math.sin(i * Math.PI / 6 - 0.13)).toFixed(1)}L${(60 + 58 * Math.cos(i * Math.PI / 6 + 0.13)).toFixed(1)} ${(60 + 58 * Math.sin(i * Math.PI / 6 + 0.13)).toFixed(1)}z" fill="${b}" opacity=".35"/>`).join('')}</g>` : '';
-    const dots = Array.from({ length: tier + 1 }, (_, i) => `<circle cx="${60 - tier * 6 + i * 12}" cy="101" r="3.4" fill="#fff8d0" stroke="${b}" stroke-width="1.4"/>`).join('');
+    const dots = Array.from({ length: tier + 1 }, (_, i) => `<circle cx="${60 - tier * 6 + i * 12}" cy="101" r="3.6" fill="#fff8d0" stroke="${b}" stroke-width="1.6"/>`).join('');
     return `<svg class="badge-svg" width="${size}" height="${size}" viewBox="0 0 120 120" aria-hidden="true">
       <defs>
         <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>
-        <linearGradient id="${r}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d3590"/><stop offset="1" stop-color="#1c1650"/></linearGradient>
-        <radialGradient id="${lamp}" cx="45%" cy="35%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".5" stop-color="#f1ff86"/><stop offset="1" stop-color="#a9e33f"/></radialGradient>
-        <radialGradient id="${au}"><stop offset="0" stop-color="#f4ff9a" stop-opacity=".9"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${r}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#453ba4"/><stop offset="1" stop-color="#191348"/></linearGradient>
+        <radialGradient id="${lamp}" cx="42%" cy="32%"><stop offset="0" stop-color="#fffef0"/><stop offset=".5" stop-color="#eeff78"/><stop offset="1" stop-color="#96dc2a"/></radialGradient>
+        <radialGradient id="${au}"><stop offset="0" stop-color="#f4ff9a" stop-opacity=".95"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
         <linearGradient id="${sh}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <clipPath id="${sh}c"><path d="M60 14l38 22v44L60 104 22 80V36z"/></clipPath>
+        <clipPath id="${sh}c"><path d="M60 15l37 21v43L60 103 23 79V36z"/></clipPath>
       </defs>
       ${rays}
-      ${tier >= 2 ? `<g class="badge-wings"><path d="M24 46c-16-6-22 8-16 22 6-4 12-6 18-6zM96 46c16-6 22 8 16 22-6-4-12-6-18-6z" fill="url(#${g})" opacity=".9"/></g>` : ''}
-      <path d="M60 8l44 25v52L60 110 16 85V33z" fill="url(#${g})"/>
-      <path d="M60 14l38 22v44L60 104 22 80V36z" fill="url(#${r})"/>
-      <circle cx="60" cy="58" r="26" fill="url(#${au})" class="badge-glow"/>
+      ${tier >= 2 ? `<g class="badge-wings"><path d="M23 45c-17-7-23 9-16 24 7-5 13-7 19-7zM97 45c17-7 23 9 16 24-7-5-13-7-19-7z" fill="url(#${g})" stroke="#191345" stroke-opacity=".35" stroke-width="1.5"/></g>` : ''}
+      <path d="M60 8l45 25v52L60 111 15 85V33z" fill="url(#${g})" stroke="#191345" stroke-opacity=".45" stroke-width="2"/>
+      <path d="M60 15l37 21v43L60 103 23 79V36z" fill="url(#${r})" stroke="#fff" stroke-opacity=".2" stroke-width="1.4"/>
+      <circle cx="60" cy="58" r="27" fill="url(#${au})" class="badge-glow"/>
       <g transform="translate(60 58)">
-        <ellipse cx="-11" cy="-6" rx="7" ry="13" transform="rotate(-35 -11 -6)" fill="#e9f6ff" opacity=".7"/><ellipse cx="11" cy="-6" rx="7" ry="13" transform="rotate(35 11 -6)" fill="#e9f6ff" opacity=".7"/>
-        <path d="M0 -4c8 0 13 6 13 13 0 8-6 14-13 14s-13-6-13-14c0-7 5-13 13-13z" fill="url(#${lamp})"/>
-        <circle cx="0" cy="-12" r="8.5" fill="#2c2566"/><path d="M-8.5 -13a8.5 8.5 0 0 1 17 0q-8.5-4-17 0z" fill="#ff8a3d"/>
+        <ellipse cx="-12" cy="-7" rx="7.5" ry="13.5" transform="rotate(-35 -12 -7)" fill="#e9f6ff" opacity=".78"/>
+        <ellipse cx="12" cy="-7" rx="7.5" ry="13.5" transform="rotate(35 12 -7)" fill="#e9f6ff" opacity=".78"/>
+        <path d="M0 -4c8.5 0 13.5 6 13.5 13.5 0 8.5-6 14.5-13.5 14.5s-13.5-6-13.5-14.5c0-7.5 5-13.5 13.5-13.5z" fill="url(#${lamp})"/>
+        <circle cx="0" cy="-12" r="9" fill="#2c2468"/>
+        <path d="M-9 -13a9 9 0 0 1 18 0q-9-4-18 0z" fill="#ff8a3d"/>
+        <circle cx="-3" cy="-11" r="1.6" fill="#fff"/><circle cx="3" cy="-11" r="1.6" fill="#fff"/>
       </g>
       <g clip-path="url(#${sh}c)"><rect class="badge-shine" x="-40" y="0" width="30" height="120" fill="url(#${sh})" transform="skewX(-20)"/></g>
       ${dots}
-      ${tier >= 5 ? `<path d="M44 10l6 7 10-11 10 11 6-7 2 12H42z" fill="#ffd34d" stroke="#fff3" stroke-width="1"/>` : tier >= 4 ? `<path d="M52 4l8 9 8-9 1 9H51z" fill="#ffd34d"/>` : ''}
+      ${tier >= 5 ? `<path d="M43 10l6.5 7.5 10.5-12 10.5 12 6.5-7.5 2 13H41z" fill="#ffd34d" stroke="#8a5500" stroke-width="1.3" stroke-linejoin="round"/>` : tier >= 4 ? `<path d="M51 4l9 10 9-10 1.5 10H50z" fill="#ffd34d" stroke="#8a5500" stroke-width="1.2"/>` : ''}
     </svg>`;
   }
   const RANK_NAMES = ['Percik', 'Kerlip', 'Pijar', 'Nyala', 'Suar', 'Purnama'];
 
   /* ================= Toples kunang (streak) ================= */
-  // state: on | pending | dim | frozen. count: jumlah hari streak (kunang di dalam toples, maks 7 terlihat).
   function jar(size, state, count) {
     state = state || 'on'; count = Math.max(0, count | 0);
     const g = id('jg'), gl = id('jl'), lid = id('jd');
-    const lit = state === 'dim' ? 0 : Math.min(7, Math.max(state === 'frozen' ? 1 : 1, count || (state === 'on' ? 1 : 0)));
+    const lit = state === 'dim' ? 0 : Math.min(7, Math.max(1, count || (state === 'on' ? 1 : 0)));
     const spots = [[48, 70], [66, 62], [56, 84], [40, 88], [70, 82], [58, 58], [46, 56]];
     const flies = spots.map(([x, y], i) => i < lit
-      ? `<g class="jar-fly" style="animation-delay:${(i * 0.37).toFixed(2)}s"><circle cx="${x}" cy="${y}" r="9" fill="url(#${gl})"/><circle cx="${x}" cy="${y}" r="3.4" fill="#fffbe0"/></g>`
-      : i < 3 && state === 'dim' ? `<circle cx="${x}" cy="${y}" r="2.2" fill="#6c6890" opacity=".7"/>` : '').join('');
+      ? `<g class="jar-fly" style="animation-delay:${(i * 0.37).toFixed(2)}s"><circle cx="${x}" cy="${y}" r="10.5" fill="url(#${gl})"/><circle cx="${x}" cy="${y}" r="3.8" fill="#fffef0"/></g>`
+      : i < 3 && state === 'dim' ? `<circle cx="${x}" cy="${y}" r="2.4" fill="#6c6890" opacity=".7"/>` : '').join('');
     return `<svg class="jar-svg jar-${state}" width="${size}" height="${size}" viewBox="0 0 110 110" aria-hidden="true">
       <defs>
-        <linearGradient id="${g}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bfe8ff" stop-opacity=".35"/><stop offset=".3" stop-color="#ffffff" stop-opacity=".12"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".28"/></linearGradient>
-        <radialGradient id="${gl}"><stop offset="0" stop-color="${state === 'frozen' ? '#d6f6ff' : '#f6ffb0'}"/><stop offset=".5" stop-color="${state === 'frozen' ? '#7fdcff' : '#d8ff5a'}" stop-opacity=".55"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
-        <linearGradient id="${lid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb066"/><stop offset="1" stop-color="#d9622f"/></linearGradient>
+        <linearGradient id="${g}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#bfe8ff" stop-opacity=".42"/><stop offset=".32" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#9fd8ff" stop-opacity=".34"/></linearGradient>
+        <radialGradient id="${gl}"><stop offset="0" stop-color="${state === 'frozen' ? '#dcf8ff' : '#f8ffb8'}"/><stop offset=".5" stop-color="${state === 'frozen' ? '#7fdcff' : '#d8ff5a'}" stop-opacity=".6"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
+        <linearGradient id="${lid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc37a"/><stop offset="1" stop-color="#d45e28"/></linearGradient>
       </defs>
-      ${state !== 'dim' ? `<circle class="jar-aura" cx="55" cy="72" r="${30 + lit * 3}" fill="url(#${gl})" opacity=".55"/>` : ''}
-      <path d="M34 34h42v8c8 6 12 14 12 24v24c0 9-6 14-15 14H37c-9 0-15-5-15-14V66c0-10 4-18 12-24z" fill="url(#${g})" stroke="#d6efff" stroke-opacity=".7" stroke-width="2"/>
-      <rect x="31" y="22" width="48" height="13" rx="5" fill="url(#${lid})"/>
-      <path d="M36 28h38" stroke="#ffd2a8" stroke-width="2" stroke-linecap="round" opacity=".7"/>
-      <path d="M30 60c0-8 3-13 7-16" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+      ${state !== 'dim' ? `<circle class="jar-aura" cx="55" cy="72" r="${30 + lit * 3}" fill="url(#${gl})" opacity=".6"/>` : ''}
+      <path d="M34 34h42v8c8 6 12 14 12 24v24c0 9-6 14-15 14H37c-9 0-15-5-15-14V66c0-10 4-18 12-24z" fill="url(#${g})" stroke="#d6efff" stroke-opacity=".8" stroke-width="2.2"/>
+      <rect x="30" y="21" width="50" height="14" rx="5.5" fill="url(#${lid})" stroke="#7a3210" stroke-width="1.4"/>
+      <path d="M36 27h38" stroke="#ffe0bd" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+      <path d="M29 60c0-8 3-13 7-16" stroke="#fff" stroke-opacity=".6" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <path d="M29 68v16" stroke="#fff" stroke-opacity=".35" stroke-width="2.4" fill="none" stroke-linecap="round"/>
       ${flies}
-      ${state === 'frozen' ? `<path d="M55 10v12M49 14l12 4M61 14l-12 4" stroke="#bfefff" stroke-width="2.4" stroke-linecap="round"/>` : ''}
+      ${state === 'frozen' ? `<path d="M55 8v12M49 12l12 4M61 12l-12 4" stroke="#bfefff" stroke-width="2.6" stroke-linecap="round"/>` : ''}
     </svg>`;
   }
 
@@ -167,11 +365,14 @@
   function orb(size) {
     const g = id('og'), a = id('oa');
     return `<svg class="orb-svg" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true">
-      <defs><radialGradient id="${a}"><stop offset="0" stop-color="#f4ff9a" stop-opacity=".9"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
-      <radialGradient id="${g}" cx="38%" cy="32%"><stop offset="0" stop-color="#fffbe0"/><stop offset=".55" stop-color="#ffd34d"/><stop offset="1" stop-color="#f08a1e"/></radialGradient></defs>
+      <defs>
+        <radialGradient id="${a}"><stop offset="0" stop-color="#f6ffb0" stop-opacity=".95"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
+        <radialGradient id="${g}" cx="35%" cy="30%"><stop offset="0" stop-color="#fffef0"/><stop offset=".5" stop-color="#ffd34d"/><stop offset="1" stop-color="#ef8218"/></radialGradient>
+      </defs>
       <circle class="orb-aura" cx="20" cy="20" r="19" fill="url(#${a})"/>
-      <circle cx="20" cy="20" r="11" fill="url(#${g})"/>
-      <path d="M20 12l1.6 4.4L26 18l-4.4 1.6L20 24l-1.6-4.4L14 18l4.4-1.6z" fill="#fff" opacity=".9"/>
+      <circle cx="20" cy="20" r="11.5" fill="url(#${g})" stroke="#9e5306" stroke-opacity=".45" stroke-width="1.2"/>
+      <ellipse cx="16.5" cy="15.5" rx="3" ry="1.8" transform="rotate(-25 16.5 15.5)" fill="#fff" opacity=".75"/>
+      <path d="M20 12.5l1.6 4.4L26 18.5l-4.4 1.6L20 24.5l-1.6-4.4L14 18.5l4.4-1.6z" fill="#fff" opacity=".95"/>
     </svg>`;
   }
 
@@ -179,33 +380,46 @@
   function chest(size, open) {
     const g = id('cg'), m = id('cm'), a = id('ca');
     return `<svg class="chest-svg${open ? ' open' : ''}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
-      <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c46a32"/><stop offset="1" stop-color="#7a3a1a"/></linearGradient>
-      <linearGradient id="${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe07a"/><stop offset="1" stop-color="#e0a020"/></linearGradient>
-      <radialGradient id="${a}"><stop offset="0" stop-color="#f6ffb0"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient></defs>
-      ${open ? `<circle class="chest-glow" cx="50" cy="46" r="34" fill="url(#${a})"/><g class="chest-flies"><circle cx="38" cy="30" r="3" fill="#f1ff86"/><circle cx="60" cy="22" r="2.4" fill="#f1ff86"/><circle cx="52" cy="36" r="2" fill="#fffbe0"/></g>` : ''}
-      <rect x="16" y="50" width="68" height="36" rx="6" fill="url(#${g})"/>
-      <rect x="16" y="62" width="68" height="6" fill="url(#${m})"/>
+      <defs>
+        <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cf7338"/><stop offset="1" stop-color="#7c3a18"/></linearGradient>
+        <linearGradient id="${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe78a"/><stop offset="1" stop-color="#df9a18"/></linearGradient>
+        <radialGradient id="${a}"><stop offset="0" stop-color="#f8ffb8"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
+      </defs>
+      ${open ? `<circle class="chest-glow" cx="50" cy="44" r="36" fill="url(#${a})"/><g class="chest-flies"><circle cx="38" cy="28" r="3.4" fill="#f1ff86"/><circle cx="60" cy="20" r="2.8" fill="#f1ff86"/><circle cx="52" cy="34" r="2.2" fill="#fffbe0"/></g>` : ''}
+      <rect x="15" y="50" width="70" height="37" rx="7" fill="url(#${g})" stroke="#4a1e08" stroke-width="1.8"/>
+      <rect x="15" y="62" width="70" height="6.5" fill="url(#${m})"/>
       <g class="chest-lid">${open
-        ? `<path d="M18 48l6-22h52l6 22z" fill="url(#${g})" transform="rotate(-14 18 48)"/>`
-        : `<path d="M16 52c0-14 10-22 34-22s34 8 34 22z" fill="url(#${g})"/><path d="M16 50h68" stroke="url(#${m})" stroke-width="5"/>`}</g>
-      <rect x="44" y="56" width="12" height="16" rx="3" fill="url(#${m})"/><circle cx="50" cy="63" r="2.4" fill="#7a3a1a"/>
-      <path d="M22 54v28M78 54v28" stroke="url(#${m})" stroke-width="4"/>
+        ? `<path d="M17 48l6-22h54l6 22z" fill="url(#${g})" stroke="#4a1e08" stroke-width="1.6" transform="rotate(-14 17 48)"/>`
+        : `<path d="M15 52c0-14 10-23 35-23s35 9 35 23z" fill="url(#${g})" stroke="#4a1e08" stroke-width="1.8"/><path d="M15 50h70" stroke="url(#${m})" stroke-width="5.5"/>`}</g>
+      <rect x="43" y="56" width="14" height="17" rx="3.5" fill="url(#${m})" stroke="#7c4f04" stroke-width="1.2"/>
+      <circle cx="50" cy="63" r="2.6" fill="#5e2a0c"/>
+      <path d="M22 53v30M78 53v30" stroke="url(#${m})" stroke-width="4.5" stroke-linecap="round"/>
     </svg>`;
   }
 
   /* ================= Medali achievement ================= */
   function medal(size, icon, tone, locked) {
     const g = id('mg'), r = id('mr');
-    const C = { violet: ['#c9b6ff', '#6b46e8'], cyan: ['#c9f2ff', '#1f9ad6'], orange: ['#ffd2a8', '#e8622a'], pink: ['#ffc8d8', '#d63d73'], green: ['#d6f7c4', '#3fae5a'], blue: ['#c8dcff', '#3b6ff0'], gold: ['#fff1b0', '#e09a00'] }[tone] || ['#fff1b0', '#e09a00'];
+    const C = {
+      violet: ['#cbb8ff', '#6a44e8'],
+      cyan: ['#c4f2ff', '#1c96d6'],
+      orange: ['#ffd4a8', '#e85f26'],
+      pink: ['#ffc6da', '#d63a72'],
+      green: ['#d4f7c2', '#39ab56'],
+      blue: ['#c4daff', '#356af0'],
+      gold: ['#fff2ad', '#df9600'],
+    }[tone] || ['#fff2ad', '#df9600'];
     const inner = window.Icons ? Icons.I(icon || 'medal', 30) : '';
     return `<svg class="medal-svg${locked ? ' locked' : ''}" width="${size}" height="${size}" viewBox="0 0 80 80" aria-hidden="true">
-      <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C[0]}"/><stop offset="1" stop-color="${C[1]}"/></linearGradient>
-      <linearGradient id="${r}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset="1" stop-color="#e0a020"/></linearGradient></defs>
-      <path d="M24 52l-8 22 10-4 6 8 6-18zM56 52l8 22-10-4-6 8-6-18z" fill="${C[1]}" opacity=".85"/>
-      <circle cx="40" cy="36" r="30" fill="url(#${r})"/>
+      <defs>
+        <linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C[0]}"/><stop offset="1" stop-color="${C[1]}"/></linearGradient>
+        <linearGradient id="${r}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4c4"/><stop offset="1" stop-color="#df9a18"/></linearGradient>
+      </defs>
+      <path d="M24 52l-8 23 10-4 6 8 6-18zM56 52l8 23-10-4-6 8-6-18z" fill="${C[1]}" opacity=".88"/>
+      <circle cx="40" cy="36" r="30.5" fill="url(#${r})" stroke="#7a4c00" stroke-opacity=".35" stroke-width="1.5"/>
       <circle cx="40" cy="36" r="25" fill="url(#${g})"/>
-      <circle cx="40" cy="36" r="25" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="2" stroke-dasharray="3 4"/>
-      <path d="M22 24a22 22 0 0 1 20-10" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="40" cy="36" r="25" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="2" stroke-dasharray="3 4"/>
+      <path d="M22 24a22 22 0 0 1 20-10" stroke="#fff" stroke-opacity=".62" stroke-width="3.2" fill="none" stroke-linecap="round"/>
       <g transform="translate(25 21)" color="#ffffff">${inner.replace('<svg ', '<svg x="0" y="0" ')}</g>
     </svg>`;
   }
@@ -213,34 +427,39 @@
   /* ================= Pemandangan sawah malam ================= */
   function scene(h) {
     const k = id('sk'), m = id('sm'), f = id('sf');
-    const flies = Array.from({ length: 9 }, (_, i) => `<circle class="scene-fly" cx="${30 + (i * 41) % 300}" cy="${60 + (i * 23) % 60}" r="${1.6 + (i % 3) * 0.7}" fill="#f1ff86" style="animation-delay:${(i * 0.6).toFixed(1)}s"/>`).join('');
+    const flies = Array.from({ length: 11 }, (_, i) => `<circle class="scene-fly" cx="${24 + (i * 39) % 315}" cy="${56 + (i * 23) % 64}" r="${1.8 + (i % 3) * 0.7}" fill="#f1ff86" style="animation-delay:${(i * 0.55).toFixed(1)}s"/>`).join('');
     return `<svg class="scene-svg" width="100%" height="${h || 150}" viewBox="0 0 360 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs><linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2470"/><stop offset="1" stop-color="#171248"/></linearGradient>
-      <linearGradient id="${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b3290"/><stop offset="1" stop-color="#211a5c"/></linearGradient>
-      <radialGradient id="${f}"><stop offset="0" stop-color="#fff6c4"/><stop offset="1" stop-color="#ffe07a" stop-opacity="0"/></radialGradient></defs>
-      <circle cx="290" cy="30" r="22" fill="url(#${f})" opacity=".55"/><circle cx="290" cy="30" r="11" fill="#fff6d6"/>
-      <path d="M0 96l46-38 30 22 40-44 44 40 30-18 52 38H0z" fill="url(#${m})" opacity=".8"/>
-      <path d="M200 98l50-42 36 26 30-18 44 34z" fill="url(#${m})" opacity=".6"/>
+      <defs>
+        <linearGradient id="${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2678"/><stop offset="1" stop-color="#141042"/></linearGradient>
+        <linearGradient id="${m}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40369e"/><stop offset="1" stop-color="#1e1856"/></linearGradient>
+        <radialGradient id="${f}"><stop offset="0" stop-color="#fff8cc"/><stop offset="1" stop-color="#ffe07a" stop-opacity="0"/></radialGradient>
+      </defs>
+      <circle cx="290" cy="30" r="26" fill="url(#${f})" opacity=".6"/><circle cx="290" cy="30" r="12" fill="#fff7d8"/>
+      <path d="M0 96l46-38 30 22 40-44 44 40 30-18 52 38H0z" fill="url(#${m})" opacity=".85"/>
+      <path d="M200 98l50-42 36 26 30-18 44 34z" fill="url(#${m})" opacity=".65"/>
       <path d="M0 100q90-16 180-4t180-6v60H0z" fill="url(#${k})"/>
       <path d="M0 112q90-12 180-2t180-4M0 126q90-10 180 0t180-4M0 140q90-8 180 0t180-2" stroke="#4fae5e" stroke-opacity=".55" stroke-width="2" fill="none"/>
-      <g stroke="#5fd17a" stroke-opacity=".7" stroke-width="1.6" stroke-linecap="round">${Array.from({ length: 28 }, (_, i) => { const x = 6 + i * 13, y = 106 + (i % 4) * 9; return `<path d="M${x} ${y}v-7M${x} ${y}l-3-6M${x} ${y}l3-6"/>`; }).join('')}</g>
-      <g transform="translate(40 92)"><path d="M0 0l14-12 14 12z" fill="#3b2a6e"/><rect x="3" y="0" width="22" height="12" fill="#2c2160"/><rect x="11" y="4" width="6" height="8" fill="#ffd34d" opacity=".85"/></g>
+      <g stroke="#64d880" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round">${Array.from({ length: 28 }, (_, i) => { const x = 6 + i * 13, y = 106 + (i % 4) * 9; return `<path d="M${x} ${y}v-7M${x} ${y}l-3-6M${x} ${y}l3-6"/>`; }).join('')}</g>
+      <g transform="translate(40 92)">
+        <path d="M-2 0l16-13 16 13z" fill="#463384"/>
+        <rect x="3" y="0" width="22" height="12" fill="#2c2160"/>
+        <rect x="11" y="4" width="6" height="8" rx="1" fill="#ffd34d" opacity=".92"/>
+      </g>
       ${flies}
     </svg>`;
   }
 
   /* ================= Langit: bintang + kunang-kunang melayang ================= */
   function sky() {
-    const stars = Array.from({ length: 30 }, (_, i) => { const x = (i * 53) % 100, y = (i * 37) % 100, s = 1 + (i % 3) * 0.6, d = (i % 7) * 0.6; return `<i style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-delay:${d}s"></i>`; }).join('');
-    const flies = Array.from({ length: 10 }, (_, i) => `<em style="left:${(i * 37 + 7) % 100}%;top:${(i * 61 + 20) % 90}%;animation-delay:${(i * 1.3).toFixed(1)}s;animation-duration:${(9 + (i % 4) * 3)}s"></em>`).join('');
+    const stars = Array.from({ length: 34 }, (_, i) => { const x = (i * 53) % 100, y = (i * 37) % 100, s = 1 + (i % 3) * 0.65, d = (i % 7) * 0.6; return `<i style="left:${x}%;top:${y}%;width:${s}px;height:${s}px;animation-delay:${d}s"></i>`; }).join('');
+    const flies = Array.from({ length: 12 }, (_, i) => `<em style="left:${(i * 37 + 7) % 100}%;top:${(i * 61 + 20) % 90}%;animation-delay:${(i * 1.3).toFixed(1)}s;animation-duration:${(9 + (i % 4) * 3)}s"></em>`).join('');
     return `<div class="sky-layer" aria-hidden="true">${stars}${flies}<b class="shooting"></b></div>`;
   }
 
   /* ================= Sinar perayaan ================= */
   function rays(size) {
-    return `<svg class="rays-svg" width="${size}" height="${size}" viewBox="0 0 200 200" aria-hidden="true"><g fill="#ffe07a" opacity=".22">${Array.from({ length: 16 }, (_, i) => { const a1 = i * Math.PI / 8 - 0.09, a2 = i * Math.PI / 8 + 0.09; return `<path d="M100 100L${(100 + 100 * Math.cos(a1)).toFixed(1)} ${(100 + 100 * Math.sin(a1)).toFixed(1)}L${(100 + 100 * Math.cos(a2)).toFixed(1)} ${(100 + 100 * Math.sin(a2)).toFixed(1)}z"/>`; }).join('')}</g></svg>`;
+    return `<svg class="rays-svg" width="${size}" height="${size}" viewBox="0 0 200 200" aria-hidden="true"><g fill="#ffe07a" opacity=".24">${Array.from({ length: 16 }, (_, i) => { const a1 = i * Math.PI / 8 - 0.09, a2 = i * Math.PI / 8 + 0.09; return `<path d="M100 100L${(100 + 100 * Math.cos(a1)).toFixed(1)} ${(100 + 100 * Math.sin(a1)).toFixed(1)}L${(100 + 100 * Math.cos(a2)).toFixed(1)} ${(100 + 100 * Math.sin(a2)).toFixed(1)}z"/>`; }).join('')}</g></svg>`;
   }
-
 
   /* ================= Peta level: wilayah bertema ================= */
   const BIOMES = [
@@ -254,8 +473,8 @@
   ];
   const SPR = {
     sawah: [
-      () => `<g stroke="#7fd67a" stroke-width="2.4" stroke-linecap="round" fill="none">${[10, 22, 34, 46, 58, 70].map((x, i) => `<path d="M${x} 74v-${18 + (i % 3) * 6}M${x} 70q-6-10-8-18M${x} 70q6-10 8-18"/>`).join('')}</g><path d="M0 76q40-8 80 0v4H0z" fill="#2c5a3a"/><circle cx="62" cy="40" r="2.4" fill="#f1ff86" class="spr-fly"/>`,
-      () => `<path d="M14 50l26-20 26 20z" fill="#7a5a3a"/><path d="M10 52l30-24 30 24" stroke="#a37a4a" stroke-width="3" fill="none"/><rect x="20" y="50" width="40" height="22" fill="#4a3424"/><rect x="34" y="56" width="12" height="16" fill="#ffd34d" opacity=".85"/><path d="M0 74q40-6 80 0v6H0z" fill="#2c5a3a"/>`,
+      () => `<g stroke="#7fd67a" stroke-width="2.4" stroke-linecap="round" fill="none">${[10, 22, 34, 46, 58, 70].map((x, i) => `<path d="M${x} 74v-${18 + (i % 3) * 6}M${x} 70q-6-10-8-18M${x} 70q6-10 8-18"/>`).join('')}</g><path d="M0 76q40-8 80 0v4H0z" fill="#2c5a3a"/><circle cx="62" cy="40" r="2.6" fill="#f1ff86" class="spr-fly"/>`,
+      () => `<path d="M14 50l26-20 26 20z" fill="#7a5a3a"/><path d="M10 52l30-24 30 24" stroke="#a37a4a" stroke-width="3" fill="none"/><rect x="20" y="50" width="40" height="22" fill="#4a3424"/><rect x="34" y="56" width="12" height="16" fill="#ffd34d" opacity=".88"/><path d="M0 74q40-6 80 0v6H0z" fill="#2c5a3a"/>`,
       () => `<path d="M40 18v54M24 34h32" stroke="#8a6a4a" stroke-width="3.5" stroke-linecap="round"/><circle cx="40" cy="16" r="8" fill="#e5c07b"/><path d="M28 14l12-10 12 10z" fill="#c99a4a"/><path d="M26 34l-4 14M54 34l4 14" stroke="#e5c07b" stroke-width="3" stroke-linecap="round"/><path d="M0 74q40-6 80 0v6H0z" fill="#2c5a3a"/>`,
     ],
     hutan: [
@@ -289,7 +508,10 @@
       () => `<path d="M14 54c-8 0-10-12 0-14 2-10 16-12 20-4 6-6 18-2 16 8 8 0 10 10 2 10z" fill="#c9c2f0" opacity=".85"/><circle cx="58" cy="26" r="3" fill="#f1ff86" class="spr-fly"/>`,
     ],
   };
-  function sprite(biome, k) { const list = SPR[biome] || SPR.sawah; return `<svg class="spr" viewBox="0 0 80 80" aria-hidden="true">${list[k % list.length]()}</svg>`; }
+  function sprite(biome, k) {
+    const list = SPR[biome] || SPR.sawah;
+    return `<svg class="spr" viewBox="0 0 80 80" aria-hidden="true">${list[k % list.length]()}</svg>`;
+  }
 
   window.Art = { BIOMES, sprite, mascot, logo, badge, jar, orb, chest, medal, scene, islands: () => scene(150), sky, rays, TIERS, RANK_NAMES };
 })();

@@ -4,12 +4,13 @@
    bukan di dalam aplikasi. */
 window.KUNANG_CONFIG = {
   donate: {
-    saweria: '',     // contoh: 'https://saweria.co/namakamu'
+    saweria: 'https://saweria.co/Adtjill',
     trakteer: '',    // contoh: 'https://trakteer.id/namakamu'
     karyakarsa: '',  // contoh: 'https://karyakarsa.com/namakamu'
     kofi: '',        // contoh: 'https://ko-fi.com/namakamu'
     paypal: '',      // contoh: 'https://paypal.me/namakamu'
     qris: '',        // gambar QRIS di folder icons/, contoh: 'icons/qris.png'
     message: 'Kunang gratis dan tanpa iklan. Dukunganmu membantu biaya pengembangan dan fitur-fitur baru.',
+    promptOnLaunch: true, // tampilkan ajakan donasi setiap kali aplikasi dibuka
   },
 };

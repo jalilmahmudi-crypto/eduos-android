@@ -159,10 +159,10 @@
   const safePhoto = u => typeof u === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '';
   function avatar(p, cls, sizeIc) {
     p = p || {};
-    const base = `avatar av-${avatarKey(p)}${cls ? ' ' + cls : ''}`;
+    const base = `avatar av-${avatarKey(p)}${p.avatarPat && p.avatarPat !== 'none' ? ' pat-' + String(p.avatarPat).replace(/[^a-z]/g, '') : ''}${p.avatarStyle ? ' st-' + String(p.avatarStyle).replace(/[^a-z]/g, '') : ''}${cls ? ' ' + cls : ''}`;
     const photo = safePhoto(p.photo);
     if (photo && p.avatarMode !== 'char' && p.avatarMode !== 'initials') return `<span class="${base} has-photo" aria-hidden="true"><img src="${photo}" alt="" draggable="false"></span>`;
-    if (p.avatarChar && p.avatarChar.role && p.avatarMode !== 'initials' && window.Avatars) return `<span class="${base} has-char" aria-hidden="true">${Avatars.svg(p.avatarChar)}</span>`;
+    if (p.avatarChar && p.avatarChar.role && p.avatarMode !== 'initials' && window.Avatars) return `<span class="${base} has-char" aria-hidden="true">${window.AvaStyles ? AvaStyles.render(p.avatarChar, p.avatarStyle) : Avatars.svg(p.avatarChar)}</span>`;
     const ini = initials(p.name);
     return `<span class="${base}" aria-hidden="true">${ini ? `<b>${ini.replace(/[<>&"]/g, '')}</b>` : I('users', sizeIc || 22)}</span>`;
   }

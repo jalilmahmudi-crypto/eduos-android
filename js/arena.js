@@ -47,6 +47,7 @@
     const humans = c.humans.length ? c.humans : [];
     return `<div class="ar-hero"><div class="ar-hero-art">${Art.mascot(70, 'proud')}${Avatars.svg({ role: 'komodo' }, 54)}${Avatars.svg({ role: 'harimau' }, 54)}</div>
         <div><div class="rb-kicker" style="color:var(--nyala)">Arena Kunang</div><h1>Adu cepat & tepat</h1><p class="muted small" style="margin:0">Tantang bot sahabat satwa atau teman di satu HP. Soal bisa sampai level olimpiade.</p></div></div>
+      <div class="ar-layout">
       <form class="card ar-form" data-form="arena-setup">
         <div class="ar-modes">${[['bot', 'swords', 'Lawan bot', 'Kamu vs sahabat satwa'], ['local', 'users', 'Main bareng', '2–8 pemain, oper HP'], ['online', 'globe', 'Online', 'Segera hadir']].map(([k, ic, l, sub]) => `<label class="ar-mode ${k === 'online' ? 'off' : ''}"><input type="radio" name="mode" value="${k}" ${c.mode === k ? 'checked' : ''} ${k === 'online' ? 'disabled' : ''}><span>${ICO(ic, 22)}<b>${l}</b><small>${sub}</small></span></label>`).join('')}</div>
         <label>Materi</label>
@@ -66,7 +67,8 @@
         <button class="btn block pill" style="margin-top:14px">${ICO('swords', 18)} Mulai adu</button>
         <p class="tiny muted" style="margin:8px 0 0">PvP online antar-HP membutuhkan server dan belum tersedia. Main bareng memakai satu HP secara bergantian.</p>
       </form>
-      ${boardHTML()}`;
+      <div class="ar-board-col">${boardHTML()}</div>
+      </div>`;
   }
   const humanRow = (n, i) => `<div class="row ar-human"><span class="avatar sm av-${['sunset', 'mint', 'berry', 'ember', 'galaxy', 'lime', 'ocean'][i % 7]} has-char">${Avatars.svg({ role: Avatars.ROLES.filter(r => r.group === 'adat')[i % 8].id, hair: ['short', 'long', 'hijab'][i % 3], skin: i % 4 })}</span><input name="human" value="${h(n)}" maxlength="20" placeholder="Nama pemain"><button type="button" class="icon-btn" data-act="ar-del-human" aria-label="Hapus pemain">${ICO('x', 16)}</button></div>`;
 
