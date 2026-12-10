@@ -1,6 +1,15 @@
 # Kunang — Belajar sampai menyala
 
-Aplikasi belajar pribadi berbasis AI (mobile-first, berjalan di browser). Spesifikasi lengkap: [docs/PRD-EduOS.md](docs/PRD-EduOS.md).
+Aplikasi belajar pribadi berbasis AI untuk Android, Windows, dan browser. Spesifikasi lengkap: [docs/PRD-EduOS.md](docs/PRD-EduOS.md).
+
+## Unduh
+
+- **Halaman unduh:** https://jalilmahmudi-crypto.github.io/eduos-android/
+- **Android:** [Kunang-Android.apk](https://github.com/jalilmahmudi-crypto/eduos-android/releases/download/app-latest/Kunang-Android.apk)
+- **Windows:** [Kunang-Windows-Setup.exe](https://github.com/jalilmahmudi-crypto/eduos-android/releases/download/app-latest/Kunang-Windows-Setup.exe) (belum bertanda tangan digital; bila SmartScreen muncul, pilih *Info selengkapnya* → *Tetap jalankan*)
+- **Versi web:** https://jalilmahmudi-crypto.github.io/eduos-android/app.html
+
+Kedua file dibangun ulang otomatis oleh GitHub Actions setiap ada push ke `main` dan diterbitkan di rilis [`app-latest`](https://github.com/jalilmahmudi-crypto/eduos-android/releases/tag/app-latest).
 
 ## Menjalankan
 
@@ -8,7 +17,7 @@ Aplikasi belajar pribadi berbasis AI (mobile-first, berjalan di browser). Spesif
 python -m http.server 5173 --bind 127.0.0.1
 ```
 
-Lalu buka http://localhost:5173 (sebaiknya di ponsel/mode responsif). Jangan buka `index.html` langsung lewat `file://`.
+Lalu buka http://localhost:5173/app.html (sebaiknya di ponsel/mode responsif). `index.html` adalah halaman unduh; aplikasinya ada di `app.html`. Jangan buka file langsung lewat `file://`.
 
 ## Akses dari Android
 
@@ -36,7 +45,7 @@ Proyek ini sudah disiapkan untuk dibungkus menjadi APK dengan [Capacitor](https:
 
 File terkait: `package.json`, `capacitor.config.json`, `js/native.js` (jembatan native; tidak aktif di browser), `scripts/` (salin web ke `www/`, sesuaikan proyek Android, jalankan Gradle), `.github/workflows/android-apk.yml`.
 
-**Cara A — build di GitHub (tanpa memasang apa pun di laptop).** Unggah proyek ke repositori GitHub, buka tab **Actions → Build Android APK → Run workflow**, lalu unduh artefak `Kunang-apk` (berisi `app-debug.apk`).
+**Cara A — build di GitHub (tanpa memasang apa pun di laptop).** Unggah proyek ke repositori GitHub, buka tab **Actions → Build Android & Windows → Run workflow**. Hasilnya (`Kunang-Android.apk` dan `Kunang-Windows-Setup.exe`) terbit di rilis `app-latest`.
 
 **Cara B — build di laptop.** Butuh Node.js (sudah ada), **JDK 21**, dan **Android SDK** (platform 35 + build-tools). Cara termudah: pasang Android Studio (sudah membawa JDK & SDK). Lalu:
 
@@ -76,7 +85,7 @@ APK debug ada di `android/app/build/outputs/apk/debug/app-debug.apk`. Setelah me
 | Foto profil | Unggah atau ambil foto; dipotong persegi 320 px dan disimpan di perangkat saja (metadata foto terbuang) |
 | Layar perayaan | Naik level, rank baru, achievement baru, streak 3/7/14/30/50/100/200/365 hari |
 
-Palet: malam `#0B0E2C`, kuning kunang `#FFC83D`, pendaran `#D8FF6A`, teal `#2ED3A0`, ungu senja `#7B5CFF`. Kunci penyimpanan data (`eduos.*`) dan ID aplikasi Android (`id.eduos.app`) sengaja tidak diganti agar data lama tetap terbaca dan APK baru menimpa versi lama.
+Palet (lihat `css/ui.css`): hutan malam `#0D1412`, cahaya kunang `#CDEB4F`, amber hadiah `#FFB648`. Huruf: Bricolage Grotesque dan Figtree. Kunci penyimpanan data (`eduos.*`) dan ID aplikasi Android (`id.eduos.app`) sengaja tidak diganti agar data lama tetap terbaca dan APK baru menimpa versi lama.
 
 ## Course terisi otomatis
 
@@ -85,10 +94,6 @@ Saat membuat course baru, centang **Isi otomatis** (aktif bila AI sudah disambun
 2. menulis **materi untuk setiap topik** (tujuan belajar, konsep inti, contoh + pembahasan, kesalahan umum, rangkuman) satu per satu di latar.
 
 Materi tersimpan sebagai sumber "Materi AI" sehingga Buku Materi, kuis, Arena, dan AI Tutor langsung punya bahan tanpa mengunggah file. Kemajuan tampil di halaman Belajar/course dan bisa dihentikan. Topik baru, topik dari *Saran AI*, dan topik yang belum punya materi juga bisa diisi otomatis. Kamu tetap bisa menambah PDF/YouTube/website kapan saja.
-
-## Donasi
-
-Profil → **Dukung Kunang**. Isi tautan donasimu sendiri (Saweria, Trakteer, KaryaKarsa, Ko-fi, PayPal, atau gambar QRIS di `icons/`) di [js/config.js](js/config.js), lalu build ulang APK. Tombol hanya muncul untuk tautan yang diisi (hanya tautan `https://`); pembayaran terjadi di platform tersebut, bukan di dalam aplikasi.
 
 ## Navigasi
 
@@ -199,9 +204,17 @@ Ubah ambang di `js/engine.js` (`MASTERY`).
 ## Struktur
 
 ```
-index.html
+index.html        halaman unduh (GitHub Pages)
+app.html          aplikasi Kunang
+site/             gambar untuk halaman unduh
 manifest.webmanifest, sw.js, icons/   PWA (instal di Android, offline)
-css/style.css     tema gelap/terang gaya game
+css/style.css     tata letak komponen
+css/ui.css        sistem desain (warna, huruf, tombol, kartu)
+js/map3d.js       peta pulau 3D, koleksi 3D, Pulau Rumah (three.js di js/vendor/)
+js/koleksi.js     penjaga wilayah & koleksi peti
+js/malam.js       Kartu Malam (ulasan berjarak)
+js/fokus.js       Toples Fokus (timer belajar)
+js/bagikan.js     gambar pencapaian untuk dibagikan
 js/icons.js       set ikon SVG (satu gaya garis + aksen dua-nada), avatar inisial, ikon course
 js/art.js         ilustrasi SVG beranimasi (maskot Nala 7 pose, logo, lencana, langit)
 js/fx.js          efek gerak: transisi geser, reveal, swipe tab, ripple, tilt, partikel
@@ -216,5 +229,6 @@ js/engine.js      mastery, learning gap, keputusan adaptif, quest, rank, achieve
 js/native.js      jembatan APK Android (notifikasi terjadwal, tombol kembali, bagikan file)
 js/app.js         tampilan & interaksi
 package.json, capacitor.config.json, scripts/   pembungkus APK (Capacitor)
+desktop/          pembungkus Windows (Electron)
 docs/PRD-EduOS.md PRD v1.4
 ```
