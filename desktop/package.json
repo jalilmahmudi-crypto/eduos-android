@@ -1,0 +1,24 @@
+{
+  "name": "kunang-desktop",
+  "version": "1.2.0",
+  "private": true,
+  "description": "Kunang untuk Windows (Electron).",
+  "main": "main.js",
+  "author": "Kunang",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "id.eduos.app",
+    "productName": "Kunang",
+    "files": ["main.js", "www/**", "icon.png"],
+    "directories": { "output": "dist" },
+    "win": { "target": "nsis", "icon": "icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "shortcutName": "Kunang", "artifactName": "Kunang-Windows-Setup.exe" }
+  }
+}

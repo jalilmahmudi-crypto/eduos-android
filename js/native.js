@@ -129,6 +129,18 @@
     }
     return 'shared';
   };
+  /** Gambar PNG (base64) → menu share Android; cadangan: simpan ke Dokumen. */
+  Native.shareImage = async (name, b64, text, saveOnly) => {
+    if (saveOnly) { await FS.writeFile({ path: name, data: b64, directory: 'DOCUMENTS' }); return 'documents'; }
+    const r = await FS.writeFile({ path: name, data: b64, directory: 'CACHE' });
+    try { await Share.share({ title: 'Kunang', text, files: [r.uri], dialogTitle: 'Bagikan pencapaian' }); }
+    catch (e) {
+      if (/cancel/i.test(String(e && e.message))) return 'cancel';
+      await FS.writeFile({ path: name, data: b64, directory: 'DOCUMENTS' });
+      return 'documents';
+    }
+    return 'shared';
+  };
   Native.fetchText = async url => {
     const r = await Http.get({ url, responseType: 'text', headers: { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' } });
     if (r.status < 200 || r.status >= 300) throw new Error('HTTP ' + r.status);

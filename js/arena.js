@@ -94,7 +94,8 @@
     if (cfg.mode === 'local') cfg.humans.filter(Boolean).slice(0, 7).forEach((n, i) => players.push({ id: 'h' + i, name: n, kind: 'human', ava: { role: Avatars.ROLES.filter(r => r.group === 'adat')[i % 8].id, hair: ['short', 'long', 'hijab'][i % 3], skin: i % 4, bg: ['sunset', 'mint', 'berry', 'ember', 'galaxy', 'lime', 'ocean'][i % 7] } }));
     const animals = shuffle(Avatars.animals());
     const skill = (BOTS.find(b => b[0] === cfg.botSkill) || BOTS[1])[2];
-    for (let i = 0; i < Math.min(cfg.bots, 8 - players.length); i++) { const a = animals[i % animals.length]; players.push({ id: 'b' + i, name: a.name + ' (' + (BOTS.find(b => b[0] === cfg.botSkill) || BOTS[1])[1] + ')', kind: 'bot', ava: { role: a.id, bg: ['aurora', 'ocean', 'mint', 'sunset', 'berry', 'ember', 'galaxy', 'lime'][i % 8] }, acc: Math.max(0.15, Math.min(0.95, skill - (cfg.diff === 'osn' ? 0.15 : cfg.diff === 'sulit' ? 0.08 : cfg.diff === 'mudah' ? -0.06 : 0) + rnd(-0.06, 0.06))) }); }
+    if (cfg.duel) players.push({ id: 'b0', name: cfg.duel.name + ' · Penjaga', kind: 'bot', ava: { role: cfg.duel.role, bg: 'mint' }, acc: cfg.duel.acc });
+    else for (let i = 0; i < Math.min(cfg.bots, 8 - players.length); i++) { const a = animals[i % animals.length]; players.push({ id: 'b' + i, name: a.name + ' (' + (BOTS.find(b => b[0] === cfg.botSkill) || BOTS[1])[1] + ')', kind: 'bot', ava: { role: a.id, bg: ['aurora', 'ocean', 'mint', 'sunset', 'berry', 'ember', 'galaxy', 'lime'][i % 8] }, acc: Math.max(0.15, Math.min(0.95, skill - (cfg.diff === 'osn' ? 0.15 : cfg.diff === 'sulit' ? 0.08 : cfg.diff === 'mudah' ? -0.06 : 0) + rnd(-0.06, 0.06))) }); }
     if (players.length < 2) { K.toast('Tambahkan minimal 1 lawan (bot atau pemain).'); return; }
     players.forEach(p => Object.assign(p, { score: 0, correct: 0, streak: 0, best: 0 }));
     ar = { phase: 'loading', cfg, players, questions: [], qi: 0, answers: [], humanOrder: players.filter(p => p.kind === 'human').map(p => p.id), turn: 0 };
@@ -213,13 +214,20 @@
     const xp = me.place === 1 ? 40 : me.place <= 3 ? 25 : 15;
     Store.log('arena', { score: me.score, place: me.place });
     Engine.award(xp, me.place === 1 ? 10 : me.place <= 3 ? 4 : 0, 'Arena: ' + subj);
+    if (ar.cfg.duel) {
+      const g = ar.players.find(p => p.kind === 'bot'), need = Math.ceil(ar.questions.length / 2);
+      ar.duelWon = me.score >= g.score && me.correct >= need;
+      ar.duelNeed = need;
+      const cc = Store.course(ar.cfg.duel.courseId);
+      if (ar.duelWon && cc) { cc.guards = cc.guards || {}; cc.guards[ar.cfg.duel.r] = true; }
+    }
     ar.phase = 'result'; ar.xp = xp; Store.save();
     FX.sfx(me.place === 1 ? 'win' : 'correct');
     rerender();
   }
   const subjectLabel = cfg => cfg.subject.startsWith('course:') ? ((Store.course(cfg.subject.slice(7)) || {}).title || 'Course') : cfg.subject === 'custom' ? (cfg.topicText || 'Topik bebas') : cfg.subject + (cfg.topicText ? ' · ' + cfg.topicText : '');
   function clearTimers() { clearInterval(tickInt); botTimers.forEach(clearTimeout); botTimers = []; }
-  function quit() { clearTimers(); ar = null; rerender(); }
+  function quit() { clearTimers(); const d = ar && ar.cfg.duel; ar = null; if (d) K.go('learn', { course: d.courseId }); else rerender(); }
   function rerender() { if (K.route.name === 'arena') { K.pendingAnim = null; K.render(); } }
 
   /* ---------------- Tampilan laga ---------------- */
@@ -250,6 +258,16 @@
     if (p === 'reveal') {
       const me = ar.answers[ar.qi].me, ok = me && me.correct;
       return head + `<div class="ar-reveal ${ok ? 'ok' : 'no'}"><div class="ar-rv-art">${Art.mascot(60, ok ? 'cheer' : 'sad')}</div><div><b>${ok ? 'Benar! +' + me.pts : me && me.ans == null ? 'Waktu habis' : 'Belum tepat'}</b>${q.explanation ? `<div class="small">${mdx(q.explanation)}</div>` : ''}</div></div>` + questionHTML(q, true) + raceBars(true) + `<button class="btn block pill" style="margin-top:12px" data-act="ar-next">${ar.qi >= ar.questions.length - 1 ? 'Lihat hasil akhir' : 'Soal berikutnya'} ${ICO('arrowR', 18)}</button>`;
+    }
+    if (p === 'result' && cfg.duel) {
+      const me = ar.players.find(x => x.id === 'me'), g = ar.players.find(x => x.kind === 'bot'), won = ar.duelWon;
+      return `<div class="ar-result duel-result ${won ? 'won' : 'lost'}"><div class="rb-kicker" style="color:var(--nyala)">Duel penjaga</div>
+        <div class="duel-vs">${avaHTML(me.ava, 'lg')}<b>${me.score.toLocaleString('id-ID')}</b><span>vs</span><b>${g.score.toLocaleString('id-ID')}</b>${avaHTML(g.ava, 'lg')}</div>
+        <h1>${won ? h(cfg.duel.name) + ' mengaku kalah!' : 'Belum berhasil'}</h1>
+        <p class="muted">${won ? 'Peti wilayah ini sekarang bisa kamu buka.' : `Butuh skor lebih tinggi dari ${h(cfg.duel.name)} dan minimal ${ar.duelNeed} jawaban benar. Kamu benar ${me.correct}/${ar.questions.length}.`}</p>
+        <div class="qz-stats"><span>${ICO('checkCircle', 16)} <b>${me.correct}/${ar.questions.length}</b> benar</span><span>${Art.orb(16)} <b>+${ar.xp}</b> XP</span></div></div>
+        <div class="row" style="margin-top:14px">${won ? `<button class="btn grow" data-act="ar-quit">${ICO('gift', 18)} Buka peti</button>`
+          : `<button class="btn grow" data-act="ar-again">${ICO('refresh', 18)} Duel lagi</button><button class="btn secondary grow" data-act="ar-quit">Ke peta</button>`}</div>`;
     }
     if (p === 'result') {
       const rank = ar.players.slice().sort((a, b) => b.score - a.score), me = ar.players.find(x => x.id === 'me');
@@ -303,5 +321,12 @@
       start(cfg);
     }
   });
-  window.Arena = { get state() { return ar; } };
+  /** Duel melawan penjaga wilayah: 6 soal dari topik wilayah itu, lawan satu satwa. */
+  function duel(c, r, guard, topics) {
+    const base = D().settings.arenaCfg || {};
+    start({ mode: 'bot', subject: 'course:' + c.id, topicText: topics.join(', ').slice(0, 120), level: base.level || 'sma', diff: 'sedang',
+      types: ['mc', 'tf', 'isian'], n: 6, secs: 25, bots: 1, botSkill: 'jago', humans: [],
+      duel: { courseId: c.id, r, role: guard.id, name: guard.name, acc: Math.min(0.82, 0.55 + r * 0.05) } });
+  }
+  window.Arena = { get state() { return ar; }, duel };
 })();

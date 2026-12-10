@@ -221,7 +221,7 @@
     const t = D().profile.theme;
     const dark = t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches) || !t;
     document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    document.querySelector('meta[name=theme-color]').content = dark ? '#0b0a24' : '#f3f1ff';
+    document.querySelector('meta[name=theme-color]').content = dark ? '#0d1412' : '#f3f1e9';
   }
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
   function updateAIPill() {
@@ -394,7 +394,7 @@
     return `<div class="card hero continue clickable tilt" data-act="go" data-to="topic" data-course="${course.id}" data-topic="${topic.id}">
       ${cIco(course, 30, 'thumb')}
       <div class="grow"><span class="chip accent">${h(course.title)}</span><div style="font-weight:800;font-size:16px;margin-top:4px">${h(topic.title)}</div>
-        <div class="small" style="color:var(--green)">${topic.mastery == null ? 'Belum diukur' : topic.mastery + '% mastery'}</div>
+        <div class="small" style="color:${topic.mastery == null ? 'var(--muted)' : 'var(--green)'}">${topic.mastery == null ? 'Belum diukur' : topic.mastery + '% mastery'}</div>
         <div style="margin-top:6px">${bar(topic.mastery || 0)}</div></div>
       <button class="play" aria-label="Buka">${ICON.play}</button></div>`;
   }
@@ -423,12 +423,14 @@
       <div class="home-grid">
         <div class="home-main">
           <div class="card hero level-card clickable tilt" data-act="go" data-to="quests">
-            <div class="grow"><div class="lv">Level <span data-count="${lp.level}">${lp.level}</span></div><div class="small muted">${rk.rank.name}</div>
+            <div class="grow"><div class="lv-kicker">Level</div><div class="lv"><span data-count="${lp.level}">${lp.level}</span><small>${h(rk.rank.name)}</small></div>
               <div style="margin-top:12px">${bar(lp.pct, 'gold thick')}</div><div class="small xp-line" style="margin-top:6px">${Art.orb(18)}<span data-count="${g.xp}">${g.xp}</span> / ${xpNext.toLocaleString('id-ID')} XP</div></div>
             <div class="badge-wrap float">${Art.badge(92, rankTier(rk.rank.name))}</div>
           </div>
 
           ${eduTip()}
+
+          <div class="home-duo">${Malam.homeCard()}${Fokus.homeCard()}</div>
 
           <div class="section-head"><h2>Lanjutkan Belajar</h2><button class="link" data-act="go" data-to="learn">Lihat semua ${ICO('chevR', 14)}</button></div>
           ${conts.length ? `<div class="carousel desk-grid" id="contCarousel">${conts.map(x => continueCard(x.course, x.topic)).join('')}</div>${conts.length > 1 ? `<div class="dots" id="contDots">${conts.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}`
@@ -469,6 +471,11 @@
         <div class="row" style="margin-top:8px">${q.done ? '<span class="chip good">' + ICO('check', 13) + ' Selesai</span>' : `<button class="btn small" data-act="go" data-to="topic" data-course="${q.courseId}" data-topic="${q.topicId}">Kerjakan</button>${q.check === 'manual' ? `<button class="btn small secondary" data-act="quest-done" data-id="${q.id}">Tandai selesai</button>` : ''}`}</div></div></div></div>`;
   }
 
+  /* ---------- Pulau Rumah (koleksi peti) — isi di js/koleksi.js ---------- */
+  VIEWS.pulau = () => Koleksi.view();
+  VIEWS.malam = () => Malam.view();
+  VIEWS.fokus = () => Fokus.view();
+
   /* ---------- Learn: learning path ---------- */
   VIEWS.learn = p => {
     const cs = D().courses;
@@ -483,12 +490,13 @@
       title: 'Learning Path',
       html: `<div class="tabs">${cs.map(x => `<button class="tab ${x.id === c.id ? 'active' : ''}" data-act="learn-course" data-course="${x.id}">${cIco(x, 14, 'mini')}${h(x.title)}</button>`).join('')}<button class="tab" data-act="new-course" aria-label="Course baru">${ICO('plus', 16)}</button></div>
         ${AutoFill.banner(c)}
-        <div class="row between"><div><b>${h(c.title)}</b><div class="muted tiny">${ts.length} topik · ${ts.filter(t => Engine.topicStatus(t).key === 'kuasai').length} dikuasai</div></div>
+        <div class="row between"><div><b>${h(c.title)}</b><div class="muted tiny">${ts.length} topik · ${ts.filter(t => Engine.topicStatus(t).key === 'kuasai').length} dikuasai · ${cm}%</div><div class="lp-prog">${bar(cm)}</div></div>
           <div class="row" style="gap:6px"><button class="btn small ghost" data-act="ai-topics" data-course="${c.id}">${ICO('sparkle', 16)} Saran AI</button><button class="btn small secondary" data-act="go" data-to="course" data-course="${c.id}">Kelola</button></div></div>
         ${ts.length ? map
-          : `<div class="card empty" style="margin-top:14px">Belum ada topik di course ini.<br><br><button class="btn small" data-act="new-topic" data-course="${c.id}">+ Topik</button> <button class="btn small ghost" data-act="ai-topics" data-course="${c.id}">${ICO('sparkle', 16)} Saran AI</button></div>`}
-        <div class="card path-footer clickable" data-act="go" data-to="course" data-course="${c.id}"><div class="row"><div class="grow"><b>${cIco(c, 16, 'mini')}${h(c.title)}</b><div class="row" style="margin-top:6px"><div class="grow">${bar(cm)}</div><b class="small">${cm}%</b></div></div><span class="icon-btn">${ICON.arrow}</span></div></div>`,
+          : `<div class="card empty" style="margin-top:14px">Belum ada topik di course ini.<br><br><button class="btn small" data-act="new-topic" data-course="${c.id}">+ Topik</button> <button class="btn small ghost" data-act="ai-topics" data-course="${c.id}">${ICO('sparkle', 16)} Saran AI</button></div>`}`,
       after() {
+        const lm = view.querySelector('.lmap');
+        if (lm && map3dOn()) Map3D.mount(lm).then(ok => { if (!ok) { const mb = lm.querySelector('.lm-modebar'); if (mb) mb.remove(); } });
         // Gulir ke level yang sedang dikerjakan (sekali per kunjungan).
         const cur = view.querySelector('.lvl.current');
         if (cur && scrollY < 40) setTimeout(() => { const r = cur.getBoundingClientRect(); if (r.top > innerHeight * 0.7) window.scrollTo({ top: scrollY + r.top - innerHeight * 0.42, behavior: FX.reduce ? 'auto' : 'smooth' }); }, 350);
@@ -497,13 +505,16 @@
   };
 
   /* ---------- Peta level: tiap 4 topik = satu wilayah bertema ---------- */
-  const PER_REGION = 4, ROW_H = 128, XS = [50, 76, 54, 25];
+  const PER_REGION = 4, XS = [50, 76, 54, 25];
+  let ROW_H = 128;
+  const map3dOn = () => !D().settings.map2d && !!window.Map3D;
   function topicLocked(ts, t) { return t.prereq.some(pid => { const pt = ts.find(x => x.id === pid); return pt && Engine.topicStatus(pt).key !== 'kuasai'; }); }
   function starsOf(t) { const m = t.mastery; return m == null ? -1 : m >= 85 ? 3 : m >= 70 ? 2 : m >= 60 ? 1 : 0; }
   function levelMap(c, ts, curIdx) {
     c.chests = c.chests || {};
+    ROW_H = map3dOn() ? 152 : 128; // pulau 3D butuh jarak lebih lega
     const regions = Math.ceil(ts.length / PER_REGION);
-    let html = '<div class="lmap">';
+    let html = `<div class="lmap"><div class="lm-modebar"><button class="lm-mode" data-act="go" data-to="pulau">${ICO('home', 14)} Pulau Rumah · ${Koleksi.owned().length}/${Koleksi.total}</button><button class="lm-mode" data-act="map-mode">${ICO(map3dOn() ? 'layers' : 'sparkle', 14)} ${map3dOn() ? 'Peta 2D (lebih ringan)' : 'Tampilkan pulau 3D'}</button></div>`;
     for (let r = 0; r < regions; r++) {
       const B = Art.BIOMES[r % Art.BIOMES.length];
       const part = ts.slice(r * PER_REGION, (r + 1) * PER_REGION);
@@ -525,7 +536,7 @@
         const state = st.key === 'kuasai' ? 'mastered' : st.key === 'perkuat' ? 'weak' : locked ? 'locked' : (t.studied || t.mastery != null) ? 'learning' : 'open';
         const cur = i === curIdx, s = starsOf(t);
         const face = state === 'mastered' ? ICO('crown', 26) : state === 'locked' ? ICO('lock', 22) : state === 'weak' ? ICO('pulse', 24) : `<b>${i + 1}</b>`;
-        return `<button class="lvl lvl-${state}${cur ? ' current' : ''}" style="left:${x}%;top:${y}px" data-act="go" data-to="topic" data-course="${c.id}" data-topic="${t.id}" aria-label="Level ${i + 1}: ${h(t.title)}, ${st.label}">
+        return `<button class="lvl lvl-${state}${cur ? ' current' : ''}" style="left:${x}%;top:${y}px" data-i="${i}" data-act="go" data-to="topic" data-course="${c.id}" data-topic="${t.id}" aria-label="Level ${i + 1}: ${h(t.title)}, ${st.label}">
             <span class="lvl-base"></span><span class="lvl-top">${face}</span>
             ${cur ? `<span class="lvl-nala">${Art.mascot(46, 'wave')}</span><span class="lvl-go">${t.studied || t.mastery != null ? 'Lanjut' : 'Mulai'}</span>` : ''}
           </button>
@@ -533,17 +544,24 @@
       }).join('');
       const complete = done === part.length;
       const claimed = !!c.chests[r];
-      html += `<section class="region" style="--rt:${B.top};--rb:${B.bot};--ra:${B.accent}">
+      const G = Koleksi.guardOf(B.id), beaten = claimed || !!(c.guards && c.guards[r]);
+      const chestCls = claimed ? 'claimed' : complete && beaten ? 'ready' : complete ? 'guarded' : '';
+      const gotItem = claimed && c.chestItems && Koleksi.CATALOG.find(x => x.id === c.chestItems[r]);
+      html += `<section class="region" data-biome="${B.id}" style="--rt:${B.top};--rb:${B.bot};--ra:${B.accent}">
           <div class="region-banner"><span class="rb-ic">${ICO(B.ic, 18)}</span><div class="grow"><div class="rb-kicker">Wilayah ${r + 1}</div><b>${B.name}</b><div class="rb-sub">${B.sub}</div></div><div class="rb-prog"><b>${done}/${part.length}</b><div class="rb-bar"><i style="width:${Math.round(done / part.length * 100)}%"></i></div></div></div>
           <div class="region-body" style="height:${H}px">${trail}${sprites}${nodes}</div>
         </section>
-        <div class="lm-chest ${complete ? 'ready' : ''} ${claimed ? 'claimed' : ''}">
-          <button class="lm-chest-btn" ${complete && !claimed ? `data-act="chest-claim" data-course="${c.id}" data-r="${r}"` : 'disabled'} aria-label="Peti wilayah ${r + 1}">${Art.chest(70, complete)}</button>
-          <div class="tiny">${claimed ? 'Peti sudah dibuka' : complete ? '<b>Ketuk untuk buka peti: +25 XP</b>' : `Kuasai semua topik ${B.name} untuk membuka peti`}</div>
+        <div class="lm-chest ${chestCls}">
+          <span class="lm-guard ${complete ? 'awake' : ''} ${beaten ? 'won' : ''}" title="${h(G.label)}, penjaga ${B.name}">${Avatars.svg({ role: G.id }, 54)}${beaten ? `<i>${ICO('check', 12)}</i>` : ''}</span>
+          <button class="lm-chest-btn" ${chestCls === 'ready' ? `data-act="chest-claim" data-course="${c.id}" data-r="${r}"` : chestCls === 'guarded' ? `data-act="guard-duel" data-course="${c.id}" data-r="${r}"` : 'disabled'} aria-label="Peti wilayah ${r + 1}">${Art.chest(70, complete)}</button>
+          <div class="tiny">${claimed ? `Peti sudah dibuka${gotItem ? ': <b>' + h(gotItem.name) + '</b>' : ''}`
+            : chestCls === 'ready' ? `<b>${h(G.name)} kalah! Ketuk peti untuk hadiah koleksi</b>`
+            : chestCls === 'guarded' ? `<b>${h(G.name)} si ${h(G.label)} menjaga peti ini</b><br><button class="btn small lm-duel" data-act="guard-duel" data-course="${c.id}" data-r="${r}">${ICO('swords', 15)} Duel</button>`
+            : `Kuasai semua topik ${B.name}, lalu kalahkan ${h(G.name)} sang penjaga`}</div>
         </div>`;
     }
     const all = ts.every(t => Engine.topicStatus(t).key === 'kuasai');
-    html += `<div class="lm-goal ${all ? 'done' : ''}">${Art.badge(84, all ? 5 : 0)}<b>${all ? 'Course tuntas!' : 'Garis akhir'}</b><div class="tiny muted">${all ? 'Semua topik dikuasai. Cahayamu purnama.' : 'Kuasai semua topik untuk mencapai purnama.'}</div></div></div>`;
+    html += `<div class="lm-goal ${all ? 'done' : ''}"><span class="lm-goal-art">${Art.badge(84, all ? 5 : 0)}</span><b>${all ? 'Course tuntas!' : 'Garis akhir'}</b><div class="tiny muted">${all ? 'Semua topik dikuasai. Cahayamu purnama.' : 'Kuasai semua topik untuk mencapai purnama.'}</div></div></div>`;
     return html;
   }
 
@@ -1575,6 +1593,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
           return `<div class="pf-hero" style="${cv.style}">
             <div class="pf-cover">${cv.deco}<i class="pf-glow"></i></div>
             <button class="pf-edit" data-act="go" data-to="editProfile" aria-label="Ubah profil & avatar">${ICO('pencil', 17)}</button>
+            <button class="pf-edit pf-share" data-act="share-card" data-kind="profil" aria-label="Bagikan pencapaian">${ICO('send', 17)}</button>
             <div class="pf-ava">${AvaStyles.framed(p, 'xl')}<span class="pf-lv">Lv.${lp.level}</span></div>
             <h1>${h(p.name)}</h1>
             <div class="pf-title">${ICO('sparkle', 13)} ${ttl}</div>
@@ -1585,6 +1604,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
             <div class="pf-card c-rank clickable" data-act="go" data-to="quests"><div class="pf-card-art">${Art.badge(62, rankTier(rk.rank.name))}</div><small>Rank</small><b>${h(rk.rank.name)}</b><div class="pf-mini"><i style="width:${rk.pct}%"></i></div></div>
             <div class="pf-card c-streak clickable" data-act="go" data-to="quests"><div class="pf-card-art">${Art.jar(62, s.state === 'none' ? 'dim' : s.state, s.count)}</div><small>Streak</small><b>${s.count} hari</b><span class="pf-sub">Rekor ${s.best}</span></div>
             <div class="pf-card c-arena clickable" data-act="go" data-to="arena"><div class="pf-card-art pf-ic">${ICO('swords', 34)}</div><small>Arena</small><b>${wins} juara</b><span class="pf-sub">${myGames.length} laga</span></div>
+            <div class="pf-card c-pulau clickable" data-act="go" data-to="pulau"><div class="pf-card-art pf-ic">${ICO('home', 34)}</div><small>Pulau Rumah</small><b>${Koleksi.owned().length}/${Koleksi.total}</b><span class="pf-sub">Koleksi dari peti</span></div>
             <div class="pf-card c-koleksi clickable" data-act="go" data-to="editProfile"><div class="pf-card-art pf-ic">${ICO('gem', 34)}</div><small>Koleksi bingkai</small><b>${framesOpen}/${framesAll}</b><span class="pf-sub">Buka lewat prestasi</span></div>
           </div>
           <div class="section-head"><h2>Lemari Achievement</h2><button class="link" data-act="go" data-to="portfolio">Lihat semua ${ICO('chevR', 14)}</button></div>
@@ -1977,6 +1997,7 @@ ${MODES[v.mode || 'bebas'].ins}`;
       }
       case 'confirm-yes': { const r = modal._resolve; modal._resolve = null; closeModal(); r && r(true); break; }
       case 'confirm-no': closeModal(); break;
+      case 'map-mode': D().settings.map2d = !D().settings.map2d; Store.save(); render(); break;
       case 'edu-tip': { tipIdx++; const box = el.closest('.edu-tip'); if (box) { const t = eduTips()[tipIdx % eduTips().length]; el.innerHTML = Art.mascot(64, t.pose); const sp = box.querySelector('.speech'); sp.textContent = t.text; sp.style.animation = 'none'; void sp.offsetWidth; sp.style.animation = ''; } break; }
       case 'tutor-suggest': chatSend(ds.q); break;
       case 'ask-edu': { const cc = Store.course(D().game.lastCourse) || D().courses[0]; if (!cc) { toast('Buat course dulu'); break; } if (!aiGuard()) break; askEdu(cc, ds.q); break; }
@@ -2002,12 +2023,34 @@ ${MODES[v.mode || 'bebas'].ins}`;
       case 'notif-open': { if (el._swiped) break; const n = D().notifications.find(x => x.id === ds.id); if (n) { n.read = true; Store.save(); if (n.link && VIEWS[n.link]) go(n.link); else modal(`<h3>${h(n.title)}</h3><p>${h(n.body)}</p><p class="muted tiny">${fmtTime(n.at)}</p><button class="btn block" data-act="close-modal">Tutup</button>`); } break; }
       case 'notif-clear': if (await askConfirm('Hapus semua notifikasi?', 'Riwayat notifikasi akan dikosongkan.', 'Hapus', 'Batal')) { D().notifications = []; Store.save(); render(); } break;
       case 'notif-perm': { const r = await Notify.requestPermission(); toast(r === 'granted' ? 'Notifikasi diizinkan' : r === 'denied' ? 'Notifikasi diblokir browser' : 'Notifikasi tidak didukung'); render(); break; }
+      case 'guard-duel': {
+        const cc = Store.course(ds.course), r = Number(ds.r); if (!cc) break;
+        const B = Art.BIOMES[r % Art.BIOMES.length], G = Koleksi.guardOf(B.id);
+        modal(`<div class="duel-intro"><div class="duel-guard">${Avatars.svg({ role: G.id }, 96)}</div>
+          <div class="rb-kicker" style="color:var(--nyala)">Penjaga ${B.name}</div><h3>${h(G.name)} si ${h(G.label)}</h3>
+          <p class="speech duel-line">${h(G.line)}</p>
+          <ul class="duel-rules"><li>${ICO('book', 15)} 6 soal dari topik wilayah ini</li><li>${ICO('clock', 15)} 25 detik per soal</li><li>${ICO('trophy', 15)} Menang: skor lebih tinggi dan minimal 3 benar</li></ul>
+          <button class="btn block" data-act="guard-go" data-course="${cc.id}" data-r="${r}">${ICO('swords', 18)} Mulai duel</button>
+          <button class="btn ghost block" style="margin-top:8px" data-act="close-modal">Nanti</button></div>`);
+        break;
+      }
+      case 'guard-go': {
+        const cc = Store.course(ds.course), r = Number(ds.r); if (!cc) break;
+        const B = Art.BIOMES[r % Art.BIOMES.length]; closeModal();
+        Arena.duel(cc, r, Koleksi.guardOf(B.id), cc.topics.slice(r * PER_REGION, (r + 1) * PER_REGION).map(t => t.title));
+        break;
+      }
       case 'chest-claim': {
         const cc = Store.course(ds.course), r = Number(ds.r); if (!cc) break;
         cc.chests = cc.chests || {}; if (cc.chests[r]) break;
         cc.chests[r] = true; Store.save();
         const rect = el.getBoundingClientRect(); FX.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, '+25 XP');
-        Engine.award(25, 5, 'Peti wilayah ' + (r + 1)); render(); toast('Peti terbuka: +25 XP, +5 RP'); break;
+        Engine.award(25, 5, 'Peti wilayah ' + (r + 1));
+        const it = Koleksi.grant(cc.title + ' · wilayah ' + (r + 1));
+        if (it) { cc.chestItems = cc.chestItems || {}; cc.chestItems[r] = it.id; Store.save(); }
+        render();
+        if (it) setTimeout(() => Koleksi.reveal(it, 25), 450); else toast('Peti terbuka: +25 XP, +5 RP. Semua koleksi sudah lengkap!');
+        break;
       }
       case 'nb-gen': if (c && t) { if (!aiGuard()) break; delete nbErr[t.id]; generateNotebook(c, t); } break;
       case 'nb-tab': if (c && t) { nbTab = ds.tab; nbFlip = false; refreshNotebook(c, t); } break;

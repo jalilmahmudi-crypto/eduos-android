@@ -1,12 +1,19 @@
-# Membangun APK EduOS di GitHub (tanpa perlu Android Studio di laptop).
-# Jalankan dari tab Actions → "Build Android APK" → Run workflow, lalu unduh artefak "EduOS-apk".
-name: Build Android APK
+# Membangun aplikasi Kunang di GitHub (tanpa Android Studio di laptop) lalu menerbitkannya
+# di rilis "app-latest", yang ditautkan dari halaman unduh (index.html di GitHub Pages):
+#   - Android: Kunang-Android.apk (Capacitor)
+#   - Windows: Kunang-Windows-Setup.exe (Electron)
+# Jalankan ulang lewat tab Actions → "Build Android & Windows" → Run workflow.
+name: Build Android & Windows
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'css/**', 'js/**', 'icons/**', 'capacitor.config.json', 'package.json', 'scripts/**']
+    paths: ['app.html', 'css/**', 'js/**', 'icons/**', 'capacitor.config.json', 'package.json', 'scripts/**', 'desktop/**', '.github/workflows/**']
+
+concurrency:
+  group: app-release
+  cancel-in-progress: true
 
 jobs:
   apk:
@@ -31,7 +38,57 @@ jobs:
       - name: Build debug APK
         working-directory: android
         run: ./gradlew assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk Kunang-Android.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: EduOS-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: Kunang-Android
+          path: Kunang-Android.apk
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build web files
+        run: npm run build:www
+      - name: Build Windows installer
+        shell: bash
+        run: |
+          cp -r www desktop/www
+          cp icons/icon-512.png desktop/icon.png
+          cd desktop
+          npm install --no-audit --no-fund
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kunang-Windows
+          path: desktop/dist/Kunang-Windows-Setup.exe
+
+  release:
+    needs: [apk, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-latest
+          name: Kunang — versi terbaru
+          body: |
+            Dibangun otomatis dari commit ${{ github.sha }}.
+            - Android: Kunang-Android.apk
+            - Windows: Kunang-Windows-Setup.exe (belum bertanda tangan digital; jika SmartScreen muncul, pilih "Info selengkapnya" → "Tetap jalankan")
+            Halaman unduh: https://jalilmahmudi-crypto.github.io/eduos-android/
+          files: |
+            dist/Kunang-Android.apk
+            dist/Kunang-Windows-Setup.exe
+          make_latest: true

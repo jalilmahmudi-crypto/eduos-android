@@ -3,14 +3,14 @@
   "appName": "Kunang",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#0b0e2c",
+    "backgroundColor": "#0d1412",
     "allowMixedContent": false,
     "adjustMarginsForEdgeToEdge": "auto"
   },
   "plugins": {
     "LocalNotifications": {
       "smallIcon": "ic_stat_eduos",
-      "iconColor": "#FFC83D"
+      "iconColor": "#CDEB4F"
     },
     "CapacitorHttp": {
       "enabled": false

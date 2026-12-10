@@ -171,7 +171,7 @@
      - Terakhir belajar 1–2 hari lalu → masih menyala (belajar hari ini agar aman)
      - 2 hari penuh tidak belajar  → REDUP; belajar lagi menyalakan streak baru
      Hari dalam mode istirahat/sakit tidak dihitung sebagai bolos (rank & streak protection). */
-  const STREAK_TYPES = ['studied', 'assessment', 'chat', 'recovery'];
+  const STREAK_TYPES = ['studied', 'assessment', 'chat', 'recovery', 'review', 'focus'];
   const dayKey = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
   const dayNum = key => Math.round(new Date(key + 'T00:00:00').getTime() / 864e5);
   function markRestDay() {
@@ -222,7 +222,7 @@
   function dailyGoal() {
     const target = Math.max(1, Number(Store.data.profile.dailyGoal) || 2);
     const k = dayKey(Date.now());
-    const done = Store.data.activity.filter(a => ['studied', 'assessment', 'recovery'].includes(a.type) && dayKey(a.at) === k).length;
+    const done = Store.data.activity.filter(a => ['studied', 'assessment', 'recovery', 'review', 'focus'].includes(a.type) && dayKey(a.at) === k).length;
     return { target, done: Math.min(done, target), raw: done };
   }
 

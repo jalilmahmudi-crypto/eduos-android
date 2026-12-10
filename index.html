@@ -3,101 +3,210 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0b0e2c" />
-  <meta name="description" content="Kunang — aplikasi belajar pribadi dengan AI Tutor adaptif." />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Kunang — Belajar sampai menyala</title>
-  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0d1412" />
+  <title>Kunang — Unduh aplikasi belajar untuk Android & Windows</title>
+  <meta name="description" content="Kunang: aplikasi belajar dengan AI Tutor, peta pulau 3D, kuis ala game, Kartu Malam, dan Toples Fokus. Gratis dan tanpa iklan untuk Android, Windows, dan web." />
+  <meta property="og:title" content="Kunang — Belajar sampai menyala" />
+  <meta property="og:description" content="Aplikasi belajar gratis dengan AI Tutor dan peta pulau 3D. Unduh untuk Android atau Windows, atau buka di browser." />
+  <meta property="og:image" content="site/shots/map2.jpg" />
   <link rel="icon" href="icons/icon-192.png" type="image/png" />
-  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" />
-  <link rel="stylesheet" href="css/style.css?v=25" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700;800&display=swap" />
+  <script>
+    // Aplikasi yang sudah terpasang sebagai PWA langsung dibuka, bukan halaman unduh.
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) location.replace('app.html');
+  </script>
+  <style>
+    :root { --bg: #0d1412; --surface: #141d1a; --surface-2: #1b2622; --line: #22302b; --line-2: #34463f; --text: #edf2e7; --muted: #94a39a; --accent: #cdeb4f; --ink: #172006; --lip: #8ea82a; --amber: #ffb648; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.55 Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; }
+    h1, h2, h3, .brand { font-family: "Bricolage Grotesque", Figtree, sans-serif; letter-spacing: -.03em; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 22px; }
+    nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 24px; text-decoration: none; }
+    .brand img { width: 40px; height: 40px; }
+    .nav-link { font-weight: 700; font-size: 14px; color: var(--muted); text-decoration: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; }
+    .nav-link:hover { color: var(--text); border-color: var(--line-2); }
+
+    .hero { display: grid; grid-template-columns: 1.1fr .9fr; gap: 40px; align-items: center; padding: 30px 0 70px; }
+    .kicker { font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+    h1 { font-size: clamp(42px, 6.2vw, 76px); line-height: .98; margin: 12px 0 18px; font-weight: 800; }
+    h1 em { font-style: normal; color: var(--accent); }
+    .lead { font-size: 18px; color: #c4d0c7; max-width: 520px; margin: 0 0 28px; }
+    .dl { display: grid; gap: 12px; max-width: 480px; }
+    .btn { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; text-decoration: none; font-weight: 700; border: 1px solid var(--line-2); background: var(--surface); transition: transform .08s, box-shadow .08s, border-color .15s; box-shadow: 0 4px 0 var(--line-2); }
+    .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--line-2); }
+    .btn:hover { border-color: #4a5f56; }
+    .btn .ic { flex: none; width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--surface-2); }
+    .btn b { display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 19px; letter-spacing: -.01em; }
+    .btn small { display: block; font-weight: 500; font-size: 13.5px; color: var(--muted); }
+    .btn.main { background: var(--accent); color: var(--ink); border-color: transparent; box-shadow: 0 4px 0 var(--lip); }
+    .btn.main small { color: #3d5210; }
+    .btn.main .ic { background: rgb(23 32 6 / .12); }
+    .btn.main:active { box-shadow: 0 1px 0 var(--lip); }
+    .note { font-size: 13.5px; color: var(--muted); margin-top: 14px; }
+    .note a { color: var(--text); }
+
+    .phones { position: relative; height: 600px; }
+    .phone { position: absolute; width: 250px; border-radius: 34px; border: 8px solid #1e2a26; background: #0a100e; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.55); }
+    .phone img { display: block; width: 100%; }
+    .phone.p1 { left: 8%; top: 50px; transform: rotate(-6deg); }
+    .phone.p2 { right: 6%; top: 0; transform: rotate(5deg); z-index: 2; }
+    .glow { position: absolute; left: 20%; top: 18%; width: 60%; height: 60%; border-radius: 50%; background: radial-gradient(circle, rgb(205 235 79 / .22), transparent 70%); }
+
+    section { padding: 64px 0; border-top: 1px solid var(--line); }
+    h2 { font-size: clamp(32px, 4.4vw, 48px); line-height: 1.02; margin: 8px 0 14px; font-weight: 800; }
+    .sub { color: var(--muted); max-width: 620px; margin: 0 0 34px; font-size: 17px; }
+
+    .feat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .shot { margin: 0; }
+    .shot .phone { position: static; width: 100%; transform: none; border-width: 6px; border-radius: 26px; box-shadow: 0 20px 40px rgba(0,0,0,.4); }
+    .shot figcaption { margin-top: 12px; }
+    .shot b { display: block; font-family: "Bricolage Grotesque", sans-serif; font-size: 19px; }
+    .shot span { font-size: 14.5px; color: var(--muted); }
+
+    .list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+    .list div { background: var(--surface); padding: 20px; }
+    .list b { display: block; font-size: 16.5px; margin-bottom: 4px; }
+    .list span { color: var(--muted); font-size: 14.5px; }
+
+    .install { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+    .card h3 { margin: 0 0 12px; font-size: 24px; display: flex; align-items: center; gap: 10px; }
+    .card ol { margin: 0 0 16px; padding-left: 20px; color: #c4d0c7; }
+    .card li { margin: 6px 0; }
+    .card .btn { max-width: 340px; }
+
+    footer { padding: 40px 0 60px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .hl { outline: 3px solid var(--amber); outline-offset: 3px; }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; padding-bottom: 40px; }
+      .phones { height: 400px; }
+      .phone { width: 180px; border-radius: 26px; border-width: 6px; }
+      .feat { grid-template-columns: repeat(2, 1fr); }
+      .list { grid-template-columns: 1fr; }
+      .install { grid-template-columns: 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <div id="app" class="app">
-    <aside class="side-nav" id="sideNav" aria-label="Navigasi utama">
-      <div class="sn-brand" data-act="go" data-to="home" role="button" tabindex="0">
-        <span class="sn-logo" id="sideLogo"></span>
-        <div><b>Kunang</b><small>Belajar sampai menyala</small></div>
+  <div class="wrap">
+    <nav>
+      <a class="brand" href="./"><img src="site/logo.svg" alt="" />Kunang</a>
+      <a class="nav-link" href="app.html">Buka versi web</a>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <div class="kicker">Aplikasi belajar · gratis · tanpa iklan</div>
+        <h1>Belajar sampai <em>menyala</em></h1>
+        <p class="lead">Kunang menyusun materi, menjawab pertanyaanmu lewat AI Tutor, dan mengubah tiap topik menjadi pulau yang harus kamu taklukkan.</p>
+        <div class="dl" id="dl">
+          <a class="btn" id="dl-android" href="https://github.com/jalilmahmudi-crypto/eduos-android/releases/download/app-latest/Kunang-Android.apk">
+            <span class="ic"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.5.5 0 0 0-.86-.5l-1.87 3.23A11.4 11.4 0 0 0 12 8c-1.66 0-3.23.37-4.71 1.03L5.42 5.8a.5.5 0 0 0-.86.5L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg></span>
+            <span><b>Unduh untuk Android</b><small>File .apk · Android 6 ke atas</small></span></a>
+          <a class="btn" id="dl-windows" href="https://github.com/jalilmahmudi-crypto/eduos-android/releases/download/app-latest/Kunang-Windows-Setup.exe">
+            <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.1 10.4 4v7.2H3zm8.4-1.2L21 2.5v8.7h-9.6zM3 12.8h7.4V20L3 18.9zm8.4 0H21v8.7l-9.6-1.4z"/></svg></span>
+            <span><b>Unduh untuk Windows</b><small>Pemasang .exe · Windows 10 & 11</small></span></a>
+          <a class="btn" href="app.html">
+            <span class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg></span>
+            <span><b>Buka di browser</b><small>Tanpa pasang apa pun, juga bisa di iPhone</small></span></a>
+        </div>
+        <p class="note">Tautan unduhan mengambil versi terbaru dari <a href="https://github.com/jalilmahmudi-crypto/eduos-android/releases/tag/app-latest">halaman rilis GitHub</a>. Cara memasang ada di <a href="#pasang">bagian bawah</a>.</p>
       </div>
-
-      <div class="sn-list">
-        <button data-nav="home" class="sn-item" aria-label="Beranda"><i data-ico="home" data-size="22"></i><span>Beranda</span></button>
-        <button data-nav="learn" class="sn-item" aria-label="Belajar"><i data-ico="book" data-size="22"></i><span>Belajar</span></button>
-        <button data-nav="tutor" class="sn-item sn-orb" aria-label="AI Tutor"><i data-ico="sparkle" data-size="22"></i><span>AI Tutor</span></button>
-        <button data-nav="arena" class="sn-item" aria-label="Arena"><i data-ico="swords" data-size="22"></i><span>Arena</span></button>
-        <button data-nav="shorts" class="sn-item" aria-label="Video belajar"><i data-ico="video" data-size="22"></i><span>Video</span></button>
-        <hr class="sn-sep" />
-        <button data-act="go" data-to="quests" class="sn-item sn-sub"><i data-ico="trophy" data-size="20"></i><span>Quest &amp; Rank</span></button>
-        <button data-act="go" data-to="calendar" class="sn-item sn-sub"><i data-ico="calendar" data-size="20"></i><span>Kalender</span></button>
-        <button data-act="go" data-to="notifications" class="sn-item sn-sub"><i data-ico="bell" data-size="20"></i><span>Notifikasi</span><span class="sn-badge" id="sideNotifBadge" hidden></span></button>
+      <div class="phones" aria-hidden="true">
+        <div class="glow"></div>
+        <div class="phone p1"><img src="site/shots/home.jpg" alt="" /></div>
+        <div class="phone p2"><img src="site/shots/map2.jpg" alt="" /></div>
       </div>
+    </header>
+  </div>
 
-      <div class="sn-foot">
-        <button class="ai-pill sn-ai" id="sideAiBtn" type="button" title="Pengaturan AI">AI: off</button>
-        <button class="sn-me" id="sideMeBtn" type="button" data-act="go" data-to="profile" aria-label="Profil"></button>
+  <section>
+    <div class="wrap">
+      <div class="kicker">Isi aplikasinya</div>
+      <h2>Yang kamu dapat di Kunang</h2>
+      <p class="sub">Tangkapan layar di bawah diambil langsung dari aplikasinya.</p>
+      <div class="feat">
+        <figure class="shot"><div class="phone"><img src="site/shots/tutor.jpg" alt="Layar AI Tutor menjelaskan diskriminan langkah demi langkah" loading="lazy" /></div><figcaption><b>AI Tutor</b><span>Menjelaskan bertahap, membuat kuis, dan menyusun jadwal.</span></figcaption></figure>
+        <figure class="shot"><div class="phone"><img src="site/shots/quiz.jpg" alt="Layar kuis pilihan ganda dengan combo dan petunjuk" loading="lazy" /></div><figcaption><b>Kuis ala game</b><span>Combo, petunjuk, dan pembahasan di tiap soal.</span></figcaption></figure>
+        <figure class="shot"><div class="phone"><img src="site/shots/duel_win.jpg" alt="Hasil duel melawan penjaga wilayah" loading="lazy" /></div><figcaption><b>Penjaga wilayah</b><span>Kalahkan penjaga, buka peti, kumpulkan koleksi 3D.</span></figcaption></figure>
+        <figure class="shot"><div class="phone"><img src="site/shots/pulau.jpg" alt="Pulau Rumah 3D berisi koleksi" loading="lazy" /></div><figcaption><b>Pulau Rumah</b><span>Tempat memajang hadiah dari tiap wilayah.</span></figcaption></figure>
+        <figure class="shot"><div class="phone"><img src="site/shots/km_back.jpg" alt="Kartu Malam dengan tombol Lupa, Ingat, Mudah" loading="lazy" /></div><figcaption><b>Kartu Malam</b><span>Ulasan 5 menit; kartu yang sering lupa muncul lebih sering.</span></figcaption></figure>
+        <figure class="shot"><div class="phone"><img src="site/shots/fokus_run.jpg" alt="Toples Fokus dengan hitung mundur" loading="lazy" /></div><figcaption><b>Toples Fokus</b><span>Tiap menit fokus, satu kunang masuk toples.</span></figcaption></figure>
+        <figure class="shot"><div class="phone"><img src="site/shots/map2.jpg" alt="Peta level berbentuk pulau 3D" loading="lazy" /></div><figcaption><b>Peta pulau 3D</b><span>Tiap topik jadi pulau; jalannya menyala saat dikuasai.</span></figcaption></figure>
+        <figure class="shot"><div class="phone"><img src="site/shots/home.jpg" alt="Beranda dengan level, streak, dan target harian" loading="lazy" /></div><figcaption><b>Streak & level</b><span>Quest harian, rank, dan pengingat jadwal.</span></figcaption></figure>
       </div>
-    </aside>
-
-    <div class="app-main">
-      <header class="topbar" id="topbar">
-        <button class="icon-btn" id="backBtn" aria-label="Kembali" hidden><i data-ico="chevL" data-size="22"></i></button>
-        <div class="brand" id="topTitle">Kunang</div>
-        <span class="ai-pill" id="aiPill" role="button" title="Pengaturan AI">AI: off</span>
-        <button class="me-btn" id="meBtn" aria-label="Profil"></button>
-      </header>
-
-      <main id="view" class="view" tabindex="-1"></main>
-
-      <nav class="bottom-nav" id="bottomNav" aria-label="Navigasi utama">
-        <button data-nav="home" class="nav-item" aria-label="Beranda">
-          <i data-ico="home" data-size="24"></i><span>Beranda</span></button>
-        <button data-nav="learn" class="nav-item" aria-label="Belajar">
-          <i data-ico="book" data-size="24"></i><span>Belajar</span></button>
-        <button data-nav="tutor" class="nav-item orb" aria-label="AI Tutor">
-          <span class="orb-btn"><i data-ico="sparkle" data-size="26"></i></span><span>AI Tutor</span></button>
-        <button data-nav="arena" class="nav-item" aria-label="Arena">
-          <i data-ico="swords" data-size="24"></i><span>Arena</span></button>
-        <button data-nav="shorts" class="nav-item" aria-label="Video belajar">
-          <i data-ico="video" data-size="24"></i><span>Video</span></button>
-      </nav>
     </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="kicker">Lebih lengkap</div>
+      <h2>Fitur lainnya</h2>
+      <div class="list">
+        <div><b>Course terisi otomatis</b><span>Tulis topiknya, Nala menyusun daftar topik dan materinya.</span></div>
+        <div><b>Buku Materi</b><span>Ringkasan, contoh soal, kartu hafalan, istilah, dan peta konsep.</span></div>
+        <div><b>Sumber sendiri</b><span>Tambahkan PDF, video YouTube, atau situs web.</span></div>
+        <div><b>Arena</b><span>Lawan bot satwa atau gantian satu HP, sampai level OSN.</span></div>
+        <div><b>Video pendek</b><span>Gulir video belajar atau unggah videomu sendiri.</span></div>
+        <div><b>Kartu bagikan</b><span>Bagikan pencapaianmu ke WhatsApp atau Story.</span></div>
+        <div><b>Data di perangkatmu</b><span>Progres tersimpan di HP atau laptopmu sendiri.</span></div>
+        <div><b>API key milikmu</b><span>Pilih penyedia AI sendiri; biaya AI mengikuti akunmu.</span></div>
+        <div><b>Mode terang & gelap</b><span>Tampilan nyaman siang maupun malam.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pasang">
+    <div class="wrap">
+      <div class="kicker">Cara memasang</div>
+      <h2>Pasang dalam satu menit</h2>
+      <div class="install">
+        <div class="card" id="card-android">
+          <h3>Android</h3>
+          <ol>
+            <li>Ketuk <b>Unduh untuk Android</b>, lalu buka file <b>Kunang-Android.apk</b>.</li>
+            <li>Jika muncul peringatan "sumber tidak dikenal", izinkan browser memasang aplikasi.</li>
+            <li>Ketuk <b>Pasang</b>, lalu buka Kunang dari layar utama.</li>
+          </ol>
+          <a class="btn main" href="https://github.com/jalilmahmudi-crypto/eduos-android/releases/download/app-latest/Kunang-Android.apk"><span><b>Unduh .apk</b><small>Versi terbaru</small></span></a>
+        </div>
+        <div class="card" id="card-windows">
+          <h3>Windows</h3>
+          <ol>
+            <li>Klik <b>Unduh untuk Windows</b>, lalu jalankan <b>Kunang-Windows-Setup.exe</b>.</li>
+            <li>Jika Windows SmartScreen muncul, klik <b>Info selengkapnya</b> lalu <b>Tetap jalankan</b>. Peringatan ini muncul karena pemasangnya belum bertanda tangan digital.</li>
+            <li>Kunang terpasang dan muncul di menu Start.</li>
+          </ol>
+          <a class="btn main" href="https://github.com/jalilmahmudi-crypto/eduos-android/releases/download/app-latest/Kunang-Windows-Setup.exe"><span><b>Unduh .exe</b><small>Versi terbaru</small></span></a>
+        </div>
+      </div>
+      <p class="note">Tidak mau memasang? <a href="app.html">Buka versi web</a>. Di Chrome atau Edge kamu juga bisa memilih "Instal aplikasi" dari menu browser.</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <footer>
+      <span>Kunang · belajar sampai menyala</span>
+      <span><a href="https://github.com/jalilmahmudi-crypto/eduos-android">Kode sumber di GitHub</a></span>
+    </footer>
   </div>
 
-  <div id="modal" class="modal" hidden>
-    <div class="modal-card" role="dialog" aria-modal="true"><div id="modalBody"></div></div>
-  </div>
-  <div id="toast" class="toast" hidden></div>
-
-  <script src="js/config.js?v=25"></script>
-  <script src="js/icons.js?v=25"></script>
-  <script src="js/avatars.js?v=25"></script>
-  <script src="js/avastyles.js?v=25"></script>
-  <script src="js/store.js?v=25"></script>
-  <script src="js/ai.js?v=25"></script>
-  <script src="js/engine.js?v=25"></script>
-  <script src="js/art.js?v=25"></script>
-  <script src="js/fx.js?v=25"></script>
-  <script src="js/notify.js?v=25"></script>
-  <script src="js/materials.js?v=25"></script>
-  <script src="js/tools.js?v=25"></script>
-  <script src="js/convos.js?v=25"></script>
-  <script src="js/chatkit.js?v=25"></script>
-  <script src="js/native.js?v=25"></script>
-  <script src="js/app.js?v=25"></script>
-  <script src="js/autofill.js?v=25"></script>
-  <script src="js/arena.js?v=25"></script>
-  <script src="js/rekom.js?v=25"></script>
-  <script src="js/shorts.js?v=25"></script>
   <script>
-    // Di APK (Capacitor) file sudah ada di perangkat, service worker tidak diperlukan.
-    if ('serviceWorker' in navigator && location.protocol !== 'file:' && !(window.Native && Native.isNative)) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
+    // Tombol untuk perangkat pengunjung dibuat paling menonjol dan diletakkan paling atas.
+    (function () {
+      const ua = navigator.userAgent, dl = document.getElementById('dl');
+      const os = /Android/i.test(ua) ? 'android' : /Windows/i.test(ua) ? 'windows' : '';
+      if (!os) return;
+      const b = document.getElementById('dl-' + os);
+      b.classList.add('main'); dl.prepend(b);
+    })();
   </script>
 </body>
 </html>

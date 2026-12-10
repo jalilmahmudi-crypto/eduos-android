@@ -2,12 +2,12 @@
    - Aplikasi tetap terbuka saat offline (panggilan AI tidak pernah di-cache).
    - Ketuk notifikasi → membuka/memfokuskan aplikasi.
    - Periodic Background Sync (Chrome Android, aplikasi terpasang): cek pengingat & streak secara berkala. */
-const CACHE = 'eduos-v25';
-const V = '?v=25';
+const CACHE = 'eduos-v31';
+const V = '?v=31';
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'css/style.css' + V,
-  ...['config', 'icons', 'avatars', 'avastyles', 'store', 'ai', 'engine', 'art', 'fx', 'notify', 'materials', 'tools', 'convos', 'chatkit', 'app', 'autofill', 'arena', 'rekom', 'shorts'].map(n => 'js/' + n + '.js' + V),
-  'icons/icon-192.png', 'icons/icon-512.png',
+  './', 'app.html', 'manifest.webmanifest', 'css/style.css' + V, 'css/ui.css' + V,
+  ...['config', 'icons', 'avatars', 'avastyles', 'store', 'ai', 'engine', 'art', 'map3d', 'fx', 'notify', 'materials', 'tools', 'convos', 'chatkit', 'app', 'autofill', 'arena', 'koleksi', 'malam', 'fokus', 'bagikan', 'rekom', 'shorts'].map(n => 'js/' + n + '.js' + V),
+  'js/vendor/three.module.min.js', 'icons/icon-192.png', 'icons/icon-512.png',
 ];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -18,7 +18,7 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return; // AI API, CDN, YouTube → jaringan
   e.respondWith(fetch(e.request).then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res; })
-    .catch(() => caches.match(e.request).then(r => r || caches.match('index.html'))));
+    .catch(() => caches.match(e.request).then(r => r || caches.match('app.html'))));
 });
 
 self.addEventListener('notificationclick', e => {

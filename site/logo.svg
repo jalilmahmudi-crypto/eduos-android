@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="logo-svg" width="300" height="300" viewBox="0 0 120 120" aria-hidden="true">
+      <defs>
+        <radialGradient id="la64"><stop offset="0" stop-color="#f6ffa8" stop-opacity=".95"/><stop offset=".55" stop-color="#c8f560" stop-opacity=".35"/><stop offset="1" stop-color="#c8f560" stop-opacity="0"/></radialGradient>
+        <radialGradient id="ll65" cx="42%" cy="32%"><stop offset="0" stop-color="#fffef0"/><stop offset=".45" stop-color="#eeff78"/><stop offset=".85" stop-color="#9fe02e"/><stop offset="1" stop-color="#5da824"/></radialGradient>
+        <radialGradient id="lhd68" cx="36%" cy="28%"><stop offset="0" stop-color="#6b5ee0"/><stop offset="1" stop-color="#221b5c"/></radialGradient>
+        <linearGradient id="lh66" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffca7a"/><stop offset="1" stop-color="#f06024"/></linearGradient>
+        <linearGradient id="lw67" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".92"/><stop offset="1" stop-color="#8cd3ff" stop-opacity=".35"/></linearGradient>
+      </defs>
+      <circle class="logo-aura" cx="60" cy="74" r="46" fill="url(#la64)"/>
+      <g class="logo-wings">
+        <path d="M48 56C30 30 10 34 15 56c3 15 19 22 33 14z" fill="url(#lw67)" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>
+        <path d="M72 56c18-26 38-22 33 0-3 15-19 22-33 14z" fill="url(#lw67)" stroke="#fff" stroke-opacity=".75" stroke-width="1.6"/>
+      </g>
+      <path d="M60 52c15 0 24 10 24 23 0 15-10 26-24 26S36 90 36 75c0-13 9-23 24-23z" fill="url(#ll65)" stroke="#4c841a" stroke-opacity=".5" stroke-width="1.6"/>
+      <ellipse cx="52" cy="64" rx="5.5" ry="3" transform="rotate(-18 52 64)" fill="#fff" opacity=".65"/>
+      <circle cx="60" cy="39" r="18" fill="url(#lhd68)" stroke="#191345" stroke-width="1.8"/>
+      <path d="M44 33a17 17 0 0 1 32 0q-16-6-32 0z" fill="url(#lh66)"/>
+      <ellipse cx="53.5" cy="42" rx="4.2" ry="4.8" fill="#fff"/><ellipse cx="66.5" cy="42" rx="4.2" ry="4.8" fill="#fff"/>
+      <circle cx="54.2" cy="42.5" r="2.5" fill="#1b1446"/><circle cx="67.2" cy="42.5" r="2.5" fill="#1b1446"/>
+      <circle cx="55" cy="41.2" r="1" fill="#fff"/><circle cx="68" cy="41.2" r="1" fill="#fff"/>
+      <path d="M55.5 49.5q4.5 4 9 0" stroke="#ffb3a0" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="48.5" cy="48.5" rx="2.8" ry="1.8" fill="#ff8fb1" opacity=".65"/><ellipse cx="71.5" cy="48.5" rx="2.8" ry="1.8" fill="#ff8fb1" opacity=".65"/>
+      <path d="M52 24q-3-8-9-12M68 24q3-8 9-12" stroke="#221b5c" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+      <circle class="logo-tip" cx="42" cy="11" r="3.8" fill="#f1ff86"/><circle class="logo-tip" cx="78" cy="11" r="3.8" fill="#f1ff86"/>
+      <path class="logo-spark" d="M97 21l2.4 5.4 5.4 2.4-5.4 2.4-2.4 5.4-2.4-5.4-5.4-2.4 5.4-2.4z" fill="#ffd34d"/>
+    </svg>
